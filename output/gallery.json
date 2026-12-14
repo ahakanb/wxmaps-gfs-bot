@@ -1,5 +1,16 @@
 [
   {
+    "id": "wxm_4e41d3c6e0ca",
+    "title": "wxmaps.net 20261214 12Z +024h",
+    "date": "20261214",
+    "run": "12",
+    "hour": 24,
+    "image": "output/wxm_4e41d3c6e0ca.png",
+    "json": "output/wxm_4e41d3c6e0ca.json",
+    "custom_script": true,
+    "created_at": "2026-12-14T19:14:58Z"
+  },
+  {
     "id": "wxm_4faab90179d8",
     "title": "jfdad,",
     "date": "20261205",

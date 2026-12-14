@@ -1,0 +1,22 @@
+{
+  "id": "wxm_4e41d3c6e0ca",
+  "status": "ok",
+  "title": "wxmaps.net 20261214 12Z +024h",
+  "date": "20261214",
+  "run": "12",
+  "hour": 24,
+  "domain": {
+    "lat_min": 20.0,
+    "lat_max": 50.0,
+    "lon_min": 15.0,
+    "lon_max": 50.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-14T19:14:58Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set csmooth on'\n'set gxout shaded'\n'set rgb 21  70   0 120'\n'set rgb 22  45  45 180'\n'set rgb 23  20 115 225'\n'set rgb 24  70 190 245'\n'set rgb 25 140 230 185'\n'set rgb 26 210 240 120'\n'set rgb 27 255 215  70'\n'set rgb 28 250 140  35'\n'set rgb 29 220  55  30'\n'set rgb 30 145  15  35'\n'set clevs 504 516 528 540 552 564 576 588 594'\n'set ccols 21 22 23 24 25 26 27 28 29 30'\n'd HGT_500mb / 10.0'\n'run cbarn.gs'\n\n'set gxout contour'\n'set clevs 516 528 540 552 564 576'\n'set rgb 81 130 15 35'\n'set ccolor 81'\n'set cstyle 2'\n'set cthick 4'\n'set clab masked'\n'd smth9((HGT_500mb - HGT_1000mb) / 10.0)'\n\n'set gxout contour'\n'set cint 4'\n'set ccolor 1'\n'set cstyle 1'\n'set cthick 5'\n'set clab masked'\n'd smth9(PRMSL_msl / 100.0)'\n\n'draw title wxmaps.net | 500 hPa Height (dam), MSLP (hPa) & 1000-500 Thickness'",
+  "error": "",
+  "image": "output/wxm_4e41d3c6e0ca.png"
+}
