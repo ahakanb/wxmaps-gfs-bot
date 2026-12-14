@@ -13,30 +13,42 @@ import eccodes
 import numpy as np
 from netCDF4 import Dataset
 
-NOMADS_BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
+DATA_SOURCE_BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
 
-LEVEL_SHORT_TO_NOMADS = {
+LEVEL_SHORT_TO_SOURCE = {
     "sfc": "surface",
     "msl": "mean_sea_level",
     "2m": "2_m_above_ground",
     "10m": "10_m_above_ground",
     "80m": "80_m_above_ground",
+    "100m": "100_m_above_ground",
     "eatm": "entire_atmosphere",
-    "clm": "entire_atmosphere_%5C%28considered_as_a_single_layer%5C%29",
+    "clm": r"entire_atmosphere_\(considered_as_a_single_layer\)",
     "trop": "tropopause",
     "maxw": "max_wind",
+    "0c": "0C_isotherm",
+    "pbl": "planetary_boundary_layer",
+    "lcld": "low_cloud_layer",
+    "mcld": "middle_cloud_layer",
+    "hcld": "high_cloud_layer",
+    "ml180": "180-0_mb_above_ground",
+    "ml90": "90-0_mb_above_ground",
+    "ml255": "255-0_mb_above_ground",
+    "srh3k": "3000-0_m_above_ground",
+    "srh1k": "1000-0_m_above_ground",
+    "stm6k": "6000-0_m_above_ground",
+    "soil1": "0-0.1_m_below_ground",
+    "soil2": "0.1-0.4_m_below_ground",
+    "soil3": "0.4-1_m_below_ground",
+    "soil4": "1-2_m_below_ground",
 }
 
-NOMADS_TO_SHORT = {
-    "surface": "sfc",
-    "mean_sea_level": "msl",
-    "2_m_above_ground": "2m",
-    "10_m_above_ground": "10m",
-    "80_m_above_ground": "80m",
-    "entire_atmosphere": "eatm",
-    "tropopause": "trop",
-    "max_wind": "maxw",
-}
+SOURCE_TO_SHORT = {v: k for k, v in LEVEL_SHORT_TO_SOURCE.items()}
+SOURCE_TO_SHORT["entire_atmosphere_(considered_as_a_single_layer)"] = "clm"
+
+SHORT_LEVEL_REGEX = "|".join(
+    sorted(LEVEL_SHORT_TO_SOURCE.keys(), key=len, reverse=True)
+)
 
 FORBIDDEN_PATTERNS = [
     r"^\s*['\"]?\s*!",
@@ -95,20 +107,24 @@ return
 """
 
 
-def nomads_level_from_any(level: str) -> str:
+def source_level_from_any(level: str) -> str:
     lvl = level.strip()
-    if lvl in LEVEL_SHORT_TO_NOMADS:
-        return LEVEL_SHORT_TO_NOMADS[lvl]
+    if lvl in LEVEL_SHORT_TO_SOURCE:
+        return LEVEL_SHORT_TO_SOURCE[lvl]
+    if lvl == "entire_atmosphere_(considered_as_a_single_layer)":
+        return LEVEL_SHORT_TO_SOURCE["clm"]
     m = re.fullmatch(r"(\d+)mb", lvl, re.IGNORECASE)
     if m:
         return f"{m.group(1)}_mb"
     return lvl
 
 
-def short_level_from_nomads(level: str) -> str:
+def short_level_from_source(level: str) -> str:
     lvl = level.strip()
-    if lvl in NOMADS_TO_SHORT:
-        return NOMADS_TO_SHORT[lvl]
+    if lvl in SOURCE_TO_SHORT:
+        return SOURCE_TO_SHORT[lvl]
+    if lvl in LEVEL_SHORT_TO_SOURCE:
+        return lvl
     m = re.fullmatch(r"(\d+)_mb", lvl, re.IGNORECASE)
     if m:
         return f"{m.group(1)}mb"
@@ -117,7 +133,9 @@ def short_level_from_nomads(level: str) -> str:
 
 def grads_var_name(var: str, level: str) -> str:
     clean_var = re.sub(r"[^A-Za-z0-9]", "", var).upper()
-    short_lvl = short_level_from_nomads(level)
+    if clean_var and clean_var[0].isdigit():
+        clean_var = "V" + clean_var
+    short_lvl = short_level_from_source(level)
     return f"{clean_var}_{short_lvl}"
 
 
@@ -140,24 +158,27 @@ def normalize_hour(hour_val) -> int:
 
 def sanitize_user_script(script: str) -> str:
     if len(script) > 8000:
-        raise ValueError("Custom GrADS script is too long (max 8000 chars).")
+        raise ValueError("Custom script is too long (max 8000 chars).")
     for idx, line in enumerate(script.splitlines(), start=1):
         for pat in FORBIDDEN_PATTERNS:
             if re.search(pat, line, re.IGNORECASE):
-                raise ValueError(f"Blocked unsafe GrADS command on line {idx}: {line.strip()}")
+                raise ValueError(f"Blocked unsafe command on line {idx}: {line.strip()}")
     return script
 
 
 def extract_vars_from_script(script: str):
     found = set()
-    for match in re.finditer(r"\b([A-Z][A-Z0-9]{1,8})_([0-9]+mb|sfc|msl|2m|10m|80m|eatm|trop|maxw)\b", script):
+    pattern = rf"\b([A-Z][A-Z0-9]{{1,8}})_([0-9]+mb|{SHORT_LEVEL_REGEX})\b"
+    for match in re.finditer(pattern, script):
         var_name = match.group(1)
-        lvl_nomads = nomads_level_from_any(match.group(2))
-        found.add((var_name, lvl_nomads))
+        if var_name.startswith("V") and len(var_name) > 1 and var_name[1].isdigit():
+            var_name = var_name[1:]
+        lvl_src = source_level_from_any(match.group(2))
+        found.add((var_name, lvl_src))
     return found
 
 
-def build_nomads_url(date_ymd: str, run_hh: str, fhour: int, var: str, level: str, domain: dict) -> str:
+def build_data_url(date_ymd: str, run_hh: str, fhour: int, var: str, level: str, domain: dict) -> str:
     fstr = f"{fhour:03d}"
     params = [
         ("file", f"gfs.t{run_hh}z.pgrb2.0p25.f{fstr}"),
@@ -170,19 +191,21 @@ def build_nomads_url(date_ymd: str, run_hh: str, fhour: int, var: str, level: st
         ("bottomlat", str(domain["lat_min"])),
         ("dir", f"/gfs.{date_ymd}/{run_hh}/atmos"),
     ]
-    return f"{NOMADS_BASE}?{urllib.parse.urlencode(params)}"
+    return f"{DATA_SOURCE_BASE}?{urllib.parse.urlencode(params)}"
 
 
 def download_field(args):
     date_ymd, run_hh, fhour, var, level, domain, work_dir = args
-    url = build_nomads_url(date_ymd, run_hh, fhour, var, level, domain)
+    url = build_data_url(date_ymd, run_hh, fhour, var, level, domain)
     gname = grads_var_name(var, level)
     out_file = work_dir / f"{gname}.grb2"
-    req = urllib.request.Request(url, headers={"User-Agent": "wxmaps-gfs-bot/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "wxmaps.net/1.0"})
     with urllib.request.urlopen(req, timeout=45) as resp:
         raw = resp.read()
     if len(raw) < 100 or not raw.startswith(b"GRIB"):
-        raise RuntimeError(f"NOAA NOMADS did not return GRIB2 for {var} at {level} ({date_ymd} {run_hh}Z f{fhour:03d}).")
+        raise RuntimeError(
+            f"Requested field is not available in this run: {var} at {short_level_from_source(level)} ({date_ymd} {run_hh}Z +{fhour:03d}h)."
+        )
     out_file.write_bytes(raw)
     return gname, out_file
 
@@ -191,7 +214,7 @@ def read_grib2_grid(grib_path: Path, req_lon_min: float):
     with open(grib_path, "rb") as f:
         gid = eccodes.codes_grib_new_from_file(f)
         if gid is None:
-            raise RuntimeError(f"Empty GRIB2 file: {grib_path.name}")
+            raise RuntimeError(f"Data grid could not be read for {grib_path.stem}.")
         try:
             ni = eccodes.codes_get(gid, "Ni")
             nj = eccodes.codes_get(gid, "Nj")
@@ -273,15 +296,60 @@ def palette_commands(palette: str) -> str:
             "'set clevs -16 -12 -8 -4 0 4 8 16 24'",
             "'set ccols 21 22 23 24 25 26 27 28 29'",
         ])
+    if palette == "precip":
+        return "\n".join([
+            "'set rgb 41 255 255 255'",
+            "'set rgb 42 190 240 255'",
+            "'set rgb 43 100 190 255'",
+            "'set rgb 44  40 120 235'",
+            "'set rgb 45  40 190  80'",
+            "'set rgb 46 250 220  40'",
+            "'set rgb 47 245 120  20'",
+            "'set rgb 48 200  20  40'",
+            "'set rgb 49 150  20 180'",
+            "'set clevs 0.5 2 5 10 20 35 50 75'",
+            "'set ccols 41 42 43 44 45 46 47 48 49'",
+        ])
+    if palette == "rh":
+        return "\n".join([
+            "'set rgb 51 255 250 230'",
+            "'set rgb 52 225 245 210'",
+            "'set rgb 53 165 230 175'",
+            "'set rgb 54  95 205 160'",
+            "'set rgb 55  40 165 165'",
+            "'set rgb 56  20 110 175'",
+            "'set rgb 57  15  55 140'",
+            "'set clevs 30 50 65 75 85 95'",
+            "'set ccols 51 52 53 54 55 56 57'",
+        ])
+    if palette == "cape":
+        return "\n".join([
+            "'set rgb 61 255 255 255'",
+            "'set rgb 62 215 245 215'",
+            "'set rgb 63 145 230 130'",
+            "'set rgb 64 255 235  95'",
+            "'set rgb 65 255 165  40'",
+            "'set rgb 66 235  65  30'",
+            "'set rgb 67 165  15 110'",
+            "'set clevs 100 300 600 1200 2000 3000'",
+            "'set ccols 61 62 63 64 65 66 67'",
+        ])
     return ""
 
 
 def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int) -> str:
     primary = payload.get("primary", {})
-    p_var = primary.get("var", "VVEL")
-    p_lvl = nomads_level_from_any(primary.get("level", "700_mb"))
+    p_var = primary.get("var", "VVEL").upper()
+    p_lvl = source_level_from_any(primary.get("level", "700_mb"))
     p_gname = grads_var_name(p_var, p_lvl)
-    p_expr = f"{p_gname} - 273.15" if p_var.upper() == "TMP" else p_gname
+
+    if p_var in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL"):
+        p_expr = f"{p_gname} - 273.15"
+    elif p_var in ("PRMSL", "MSLET", "PRES"):
+        p_expr = f"{p_gname} / 100.0"
+    else:
+        p_expr = p_gname
+
     pal = palette_commands(primary.get("palette", "auto"))
 
     lines = [
@@ -294,17 +362,21 @@ def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int)
     overlay = payload.get("overlay", {})
     mode = overlay.get("mode", "none")
     if mode == "contour" and overlay.get("var"):
-        o_gname = grads_var_name(overlay["var"], nomads_level_from_any(overlay.get("level", "500_mb")))
+        o_var = overlay["var"].upper()
+        o_gname = grads_var_name(o_var, source_level_from_any(overlay.get("level", "500_mb")))
+        o_expr = f"{o_gname} / 100.0" if o_var in ("PRMSL", "MSLET", "PRES") else (
+            f"{o_gname} - 273.15" if o_var in ("TMP", "DPT", "TMAX", "TMIN") else o_gname
+        )
         cint = overlay.get("cint", "")
         lines.append("'set gxout contour'")
         if cint:
             lines.append(f"'set cint {cint}'")
         lines.append("'set ccolor 1'")
         lines.append("'set clab on'")
-        lines.append(f"'d {o_gname}'")
+        lines.append(f"'d {o_expr}'")
     elif mode == "diff" and overlay.get("var_a") and overlay.get("var_b"):
-        a_name = grads_var_name(overlay["var_a"], nomads_level_from_any(overlay["level_a"]))
-        b_name = grads_var_name(overlay["var_b"], nomads_level_from_any(overlay["level_b"]))
+        a_name = grads_var_name(overlay["var_a"], source_level_from_any(overlay["level_a"]))
+        b_name = grads_var_name(overlay["var_b"], source_level_from_any(overlay["level_b"]))
         cint = overlay.get("cint", "2")
         lines.extend([
             "'set gxout contour'",
@@ -314,7 +386,7 @@ def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int)
             f"'d {a_name} - {b_name}'",
         ])
 
-    title = payload.get("title") or f"GFS {date_ymd} {run_hh}Z +{fhour:03d}h | {p_gname}"
+    title = payload.get("title") or f"wxmaps.net GFS {date_ymd} {run_hh}Z +{fhour:03d}h | {p_gname}"
     safe_title = title.replace("'", "")
     lines.append(f"'draw title {safe_title}'")
     return "\n".join([ln for ln in lines if ln])
@@ -344,7 +416,7 @@ def main():
     meta = {
         "id": job_id,
         "status": "error",
-        "title": payload.get("title") or f"GFS {date_ymd} {run_hh}Z +{fhour:03d}h",
+        "title": payload.get("title") or f"wxmaps.net GFS {date_ymd} {run_hh}Z +{fhour:03d}h",
         "date": date_ymd,
         "run": run_hh,
         "hour": fhour,
@@ -369,18 +441,18 @@ def main():
         needed = set()
         primary = payload.get("primary", {})
         if primary.get("var"):
-            needed.add((primary["var"].upper(), nomads_level_from_any(primary.get("level", "700_mb"))))
+            needed.add((primary["var"].upper(), source_level_from_any(primary.get("level", "700_mb"))))
 
         overlay = payload.get("overlay", {})
         if overlay.get("mode") == "contour" and overlay.get("var"):
-            needed.add((overlay["var"].upper(), nomads_level_from_any(overlay.get("level", "500_mb"))))
+            needed.add((overlay["var"].upper(), source_level_from_any(overlay.get("level", "500_mb"))))
         elif overlay.get("mode") == "diff" and overlay.get("var_a") and overlay.get("var_b"):
-            needed.add((overlay["var_a"].upper(), nomads_level_from_any(overlay["level_a"])))
-            needed.add((overlay["var_b"].upper(), nomads_level_from_any(overlay["level_b"])))
+            needed.add((overlay["var_a"].upper(), source_level_from_any(overlay["level_a"])))
+            needed.add((overlay["var_b"].upper(), source_level_from_any(overlay["level_b"])))
 
         needed.update(extract_vars_from_script(body_gs))
         if not needed:
-            raise ValueError("No GFS variables specified to download.")
+            raise ValueError("No dataset variables specified.")
 
         tasks = [(date_ymd, run_hh, fhour, v, l, domain, work_dir) for (v, l) in sorted(needed)]
         with ThreadPoolExecutor(max_workers=4) as ex:
@@ -434,7 +506,7 @@ def main():
 
         png_src = work_dir / "plot.png"
         if not png_src.exists() or png_src.stat().st_size < 1000:
-            raise RuntimeError("GrADS did not produce a valid PNG image. Check grads_log.")
+            raise RuntimeError("Plot could not be generated. Please verify your script syntax.")
 
         shutil.copy2(png_src, out_dir / f"{job_id}.png")
 
@@ -461,4 +533,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-  
