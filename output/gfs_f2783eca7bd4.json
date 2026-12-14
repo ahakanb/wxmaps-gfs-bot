@@ -1,0 +1,21 @@
+{
+  "id": "gfs_f2783eca7bd4",
+  "status": "error",
+  "title": "GFS 20261213 12Z +021h",
+  "date": "20261213",
+  "run": "12",
+  "hour": 21,
+  "domain": {
+    "lat_min": 20.0,
+    "lat_max": 50.0,
+    "lon_min": 15.0,
+    "lon_max": 50.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-14T18:20:00Z",
+  "point": null,
+  "grads_log": "",
+  "script_body": "'set gxout shaded'\n'set rgb 31  20  40 180'\n'set rgb 32  60 130 230'\n'set rgb 33 150 205 255'\n'set rgb 34 245 245 245'\n'set rgb 35 255 210 130'\n'set rgb 36 240 120  40'\n'set rgb 37 180  20  20'\n'set clevs -1.5 -0.8 -0.2 0.2 0.8 1.5'\n'set ccols 31 32 33 34 35 36 37'\n'd PWAT_sfc'\n'run cbarn.gs'\n'set gxout contour'\n'set cint 2'\n'set ccolor 1'\n'set clab on'\n'd HGT_500mb'\n'draw title GFS 20261213 12Z +021h | PWAT_sfc'",
+  "error": "NOAA NOMADS did not return GRIB2 for PWAT at surface (20261213 12Z f021)."
+}
