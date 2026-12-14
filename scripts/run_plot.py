@@ -478,7 +478,7 @@ def main():
         write_netcdf(work_dir / "data.nc", grids, lats, lons, date_ymd, run_hh, fhour)
         (work_dir / "cbarn.gs").write_text(CBARN_GS, encoding="utf-8")
 
-header = "\n".join([
+        header = "\n".join([
             "'reinit'",
             "'set display color white'",
             "'c'",
