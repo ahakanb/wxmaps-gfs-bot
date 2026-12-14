@@ -1,0 +1,22 @@
+{
+  "id": "wxm_b3e01268b6fe",
+  "status": "ok",
+  "title": "gvjhkld\u015ffdsakfnj",
+  "date": "20261214",
+  "run": "12",
+  "hour": 24,
+  "domain": {
+    "lat_min": 20.0,
+    "lat_max": 50.0,
+    "lon_min": 15.0,
+    "lon_max": 50.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-14T19:07:08Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nSyntax Error\n  Error occurred on line 35\n  In file cbarn.gs\nGX Package Terminated",
+  "script_body": "'set gxout shaded'\n'd TMP_450mb - 273.15'\n'run cbarn.gs'\n'draw title gvjhkld\u015ffdsakfnj'",
+  "error": "",
+  "image": "output/wxm_b3e01268b6fe.png"
+}
