@@ -74,20 +74,20 @@ CBARN_GS = """function main(args)
 shdinfo = result
 if (subwrd(shdinfo,1)='None') ; return ; endif
 'q gxinfo'
-rec2 = sublin(result,2)
 rec3 = sublin(result,3)
 rec4 = sublin(result,4)
-xsiz = subwrd(rec2,4)
 xmin = subwrd(rec3,4)
 xmax = subwrd(rec3,6)
 ymin = subwrd(rec4,4)
 
-cnum = subwrd(shdinfo,5)
+line1 = sublin(shdinfo,1)
+cnum = subwrd(line1,5)
 if (cnum < 2) ; return ; endif
 xwid = (xmax - xmin) / cnum
-ybot = ymin - 0.55
-if (ybot < 0.15) ; ybot = 0.15 ; endif
+ybot = ymin - 0.58
+if (ybot < 0.22) ; ybot = 0.22 ; endif
 ytop = ybot + 0.22
+ylbl = ybot - 0.06
 
 i = 1
 while (i <= cnum)
@@ -103,7 +103,7 @@ while (i <= cnum)
   if (i < cnum)
     'set string 1 tc 3 0'
     'set strsiz 0.10 0.11'
-    'draw string 'x2' '(ybot - 0.06)' 'hi
+    'draw string 'x2' 'ylbl' 'hi
   endif
   i = i + 1
 endwhile
@@ -380,8 +380,10 @@ def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int)
         lines.append("'set gxout contour'")
         if cint:
             lines.append(f"'set cint {cint}'")
-        lines.append("'set ccolor 1'")
-        lines.append("'set clab on'")
+        lines.append("'set rgb 80 125 25 25'")
+        lines.append("'set ccolor 80'")
+        lines.append("'set cthick 4'")
+        lines.append("'set clab masked'")
         lines.append(f"'d {o_expr}'")
     elif mode == "diff" and overlay.get("var_a") and overlay.get("var_b"):
         a_name = grads_var_name(overlay["var_a"], source_level_from_any(overlay["level_a"]))
@@ -390,8 +392,10 @@ def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int)
         lines.extend([
             "'set gxout contour'",
             f"'set cint {cint}'",
-            "'set ccolor 1'",
-            "'set clab on'",
+            "'set rgb 80 125 25 25'",
+            "'set ccolor 80'",
+            "'set cthick 4'",
+            "'set clab masked'",
             f"'d {a_name} - {b_name}'",
         ])
 
@@ -488,9 +492,9 @@ def main():
             "'set mpdset hires'",
             "'set poli on'",
             "'set mpdraw on'",
-            "'set map 1 1 5'",
-            "'set mpt 0 1 1 5'",
-            "'set mpt 1 1 1 4'",
+            "'set map 1 1 9'",
+            "'set mpt 0 1 1 9'",
+            "'set mpt 1 1 1 7'",
             "'set mpt 2 off'",
             "'set grads off'",
             "'set grid on 3 15'",
