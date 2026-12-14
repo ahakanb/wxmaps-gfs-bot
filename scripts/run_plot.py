@@ -407,6 +407,10 @@ def main():
             "'set grid on'",
         ])
         footer = "\n".join([
+            "'set rgb 98 55 65 80'",
+            "'set string 98 br 6 0'",
+            "'set strsiz 0.15 0.17'",
+            "'draw string 10.85 0.15 wxmaps.net'",
             "'gxprint plot.png x1200 y850 white'",
             "'quit'",
         ])
