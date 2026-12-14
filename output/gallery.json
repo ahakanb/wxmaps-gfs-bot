@@ -1,5 +1,16 @@
 [
   {
+    "id": "wxm_1d6f6d378e40",
+    "title": "wxmaps.net 20261212 18Z +016h",
+    "date": "20261212",
+    "run": "18",
+    "hour": 16,
+    "image": "output/wxm_1d6f6d378e40.png",
+    "json": "output/wxm_1d6f6d378e40.json",
+    "custom_script": true,
+    "created_at": "2026-12-14T18:40:17Z"
+  },
+  {
     "id": "gfs_c8ecd2dcbea8",
     "title": "wxmaps.net GFS 20261214 00Z +021h",
     "date": "20261206",
