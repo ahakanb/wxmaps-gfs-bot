@@ -1,5 +1,16 @@
 [
   {
+    "id": "wxm_78a173e21da6",
+    "title": "wxmaps.net 20261214 12Z +024h",
+    "date": "20261214",
+    "run": "12",
+    "hour": 24,
+    "image": "output/wxm_78a173e21da6.png",
+    "json": "output/wxm_78a173e21da6.json",
+    "custom_script": true,
+    "created_at": "2026-12-14T19:32:39Z"
+  },
+  {
     "id": "wxm_b489f7de61d9",
     "title": "Test",
     "date": "20261213",

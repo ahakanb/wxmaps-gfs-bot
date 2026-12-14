@@ -1,0 +1,22 @@
+{
+  "id": "wxm_78a173e21da6",
+  "status": "ok",
+  "title": "wxmaps.net 20261214 12Z +024h",
+  "date": "20261214",
+  "run": "12",
+  "hour": 24,
+  "domain": {
+    "lat_min": 33.0,
+    "lat_max": 87.0,
+    "lon_min": -5.0,
+    "lon_max": 124.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-14T19:32:39Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set csmooth on'\n'set gxout shaded'\n'set rgb 21 255 255 255'\n'set rgb 22 255 248 205'\n'set rgb 23 255 225 125'\n'set rgb 24 255 175  55'\n'set rgb 25 245 110  30'\n'set rgb 26 215  40  30'\n'set rgb 27 165  15  75'\n'set rgb 28 110  10 125'\n'set rgb 29  60   0 110'\n'set clevs 8 12 16 20 24 28 32 36'\n'set ccols 21 22 23 24 25 26 27 28 29'\n'd ABSV_500mb * 100000'\n'run cbarn.gs'\n\n'set gxout contour'\n'set cint 6'\n'set ccolor 1'\n'set cstyle 1'\n'set cthick 5'\n'set clab masked'\n'd smth9(HGT_500mb / 10.0)'\n\n'draw title wxmaps.net | 500 hPa Absolute Vorticity (1e-5/s) & Height (dam)'",
+  "error": "",
+  "image": "output/wxm_78a173e21da6.png"
+}
