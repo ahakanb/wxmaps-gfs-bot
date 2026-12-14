@@ -62,6 +62,9 @@ FORBIDDEN_PATTERNS = [
     r"\bgxprint\b",
     r"\bprintim\b",
     r"\benable\s+print\b",
+    r"\bquit\b",
+    r"\breturn\b",
+    r"\breinit\b",
     r"`",
     r";\s*!",
 ]
@@ -475,20 +478,35 @@ def main():
         write_netcdf(work_dir / "data.nc", grids, lats, lons, date_ymd, run_hh, fhour)
         (work_dir / "cbarn.gs").write_text(CBARN_GS, encoding="utf-8")
 
-        header = "\n".join([
+header = "\n".join([
             "'reinit'",
+            "'set display color white'",
+            "'c'",
             "'sdfopen data.nc'",
             f"'set lat {domain['lat_min']} {domain['lat_max']}'",
             f"'set lon {domain['lon_min']} {domain['lon_max']}'",
             "'set mpdset hires'",
+            "'set poli on'",
+            "'set mpdraw on'",
+            "'set map 1 1 5'",
+            "'set mpt 0 1 1 5'",
+            "'set mpt 1 1 1 4'",
+            "'set mpt 2 off'",
             "'set grads off'",
-            "'set grid on'",
+            "'set grid on 3 15'",
         ])
         footer = "\n".join([
-            "'set rgb 98 55 65 80'",
-            "'set string 98 br 6 0'",
-            "'set strsiz 0.15 0.17'",
-            "'draw string 10.85 0.15 wxmaps.net'",
+            "'set vpage off'",
+            "'set font 0'",
+            "'set rgb 97 255 255 255'",
+            "'set rgb 98 15 42 71'",
+            "'set line 97'",
+            "'draw recf 9.25 0.04 10.95 0.34'",
+            "'set line 98 1 3'",
+            "'draw rec 9.25 0.04 10.95 0.34'",
+            "'set string 98 c 6 0'",
+            "'set strsiz 0.14 0.16'",
+            "'draw string 10.10 0.19 wxmaps.net'",
             "'gxprint plot.png x1200 y850 white'",
             "'quit'",
         ])
