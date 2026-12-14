@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -139,7 +140,7 @@ def grads_var_name(var: str, level: str) -> str:
     return f"{clean_var}_{short_lvl}"
 
 
-def resolve_latest_gfs(date_str: str, run_str: str):
+def resolve_latest_run(date_str: str, run_str: str):
     if date_str and date_str.lower() not in ("auto", "latest"):
         run_clean = str(run_str or "00").zfill(2)
         return date_str.replace("-", ""), run_clean
@@ -198,10 +199,15 @@ def download_field(args):
     date_ymd, run_hh, fhour, var, level, domain, work_dir = args
     url = build_data_url(date_ymd, run_hh, fhour, var, level, domain)
     gname = grads_var_name(var, level)
-    out_file = work_dir / f"{gname}.grb2"
+    out_file = work_dir / f"{gname}.dat"
     req = urllib.request.Request(url, headers={"User-Agent": "wxmaps.net/1.0"})
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        raw = resp.read()
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            raw = resp.read()
+    except (urllib.error.URLError, TimeoutError, OSError):
+        raise RuntimeError(
+            f"Dataset temporarily unavailable for {var} at {short_level_from_source(level)} ({date_ymd} {run_hh}Z +{fhour:03d}h). Please try again."
+        )
     if len(raw) < 100 or not raw.startswith(b"GRIB"):
         raise RuntimeError(
             f"Requested field is not available in this run: {var} at {short_level_from_source(level)} ({date_ymd} {run_hh}Z +{fhour:03d}h)."
@@ -210,11 +216,11 @@ def download_field(args):
     return gname, out_file
 
 
-def read_grib2_grid(grib_path: Path, req_lon_min: float):
-    with open(grib_path, "rb") as f:
+def read_grid_file(data_path: Path, req_lon_min: float):
+    with open(data_path, "rb") as f:
         gid = eccodes.codes_grib_new_from_file(f)
         if gid is None:
-            raise RuntimeError(f"Data grid could not be read for {grib_path.stem}.")
+            raise RuntimeError(f"Data grid could not be read for {data_path.stem}.")
         try:
             ni = eccodes.codes_get(gid, "Ni")
             nj = eccodes.codes_get(gid, "Nj")
@@ -386,24 +392,24 @@ def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int)
             f"'d {a_name} - {b_name}'",
         ])
 
-    title = payload.get("title") or f"wxmaps.net GFS {date_ymd} {run_hh}Z +{fhour:03d}h | {p_gname}"
+    title = payload.get("title") or f"wxmaps.net {date_ymd} {run_hh}Z +{fhour:03d}h | {p_gname}"
     safe_title = title.replace("'", "")
     lines.append(f"'draw title {safe_title}'")
     return "\n".join([ln for ln in lines if ln])
 
 
 def main():
-    job_id = re.sub(r"[^A-Za-z0-9_-]", "", os.environ.get("JOB_ID", "test_job"))[:32]
+    job_id = re.sub(r"[^A-Za-z0-9_-]", "", os.environ.get("JOB_ID", "wxm_test"))[:32]
     payload = json.loads(os.environ.get("PAYLOAD_JSON", "{}"))
 
-    work_dir = Path("/tmp/grads_work")
+    work_dir = Path("/tmp/wxm_work")
     out_dir = Path("/tmp/out")
     if work_dir.exists():
         shutil.rmtree(work_dir)
     work_dir.mkdir(parents=True)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    date_ymd, run_hh = resolve_latest_gfs(payload.get("date", "auto"), payload.get("run", "00"))
+    date_ymd, run_hh = resolve_latest_run(payload.get("date", "auto"), payload.get("run", "00"))
     fhour = normalize_hour(payload.get("hour", 24))
     domain = payload.get("domain", {"lat_min": 20, "lat_max": 50, "lon_min": 15, "lon_max": 50})
     domain = {
@@ -416,7 +422,7 @@ def main():
     meta = {
         "id": job_id,
         "status": "error",
-        "title": payload.get("title") or f"wxmaps.net GFS {date_ymd} {run_hh}Z +{fhour:03d}h",
+        "title": payload.get("title") or f"wxmaps.net {date_ymd} {run_hh}Z +{fhour:03d}h",
         "date": date_ymd,
         "run": run_hh,
         "hour": fhour,
@@ -461,7 +467,7 @@ def main():
         grids = {}
         lats = lons = None
         for gname, gpath in downloaded:
-            la, lo, arr = read_grib2_grid(gpath, domain["lon_min"])
+            la, lo, arr = read_grid_file(gpath, domain["lon_min"])
             if lats is None:
                 lats, lons = la, lo
             grids[gname] = arr
