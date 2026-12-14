@@ -1,0 +1,22 @@
+{
+  "id": "wxm_4faab90179d8",
+  "status": "ok",
+  "title": "jfdad,",
+  "date": "20261205",
+  "run": "06",
+  "hour": 24,
+  "domain": {
+    "lat_min": 20.0,
+    "lat_max": 50.0,
+    "lon_min": 15.0,
+    "lon_max": 50.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-14T19:11:22Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set gxout shaded'\n'set rgb 21  75   0 130'\n'set rgb 22   0  70 200'\n'set rgb 23   0 170 255'\n'set rgb 24 120 220 255'\n'set rgb 25 220 255 220'\n'set rgb 26  80 200  80'\n'set rgb 27 255 230  50'\n'set rgb 28 255 130   0'\n'set rgb 29 210   0   0'\n'set clevs -16 -12 -8 -4 0 4 8 16 24'\n'set ccols 21 22 23 24 25 26 27 28 29'\n'd TMAX_2m - 273.15'\n'run cbarn.gs'\n'set gxout contour'\n'set cint 2'\n'set rgb 80 125 25 25'\n'set ccolor 80'\n'set cthick 4'\n'set clab masked'\n'd RH_1000mb - TMP_700mb'\n'draw title jfdad,'",
+  "error": "",
+  "image": "output/wxm_4faab90179d8.png"
+}
