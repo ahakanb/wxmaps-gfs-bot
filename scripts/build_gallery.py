@@ -1,0 +1,39 @@
+import json
+from pathlib import Path
+
+OUT_DIR = Path("output")
+OUT_DIR.mkdir(exist_ok=True)
+
+entries = []
+for jf in OUT_DIR.glob("*.json"):
+    if jf.name == "gallery.json":
+        continue
+    try:
+        data = json.loads(jf.read_text(encoding="utf-8"))
+    except Exception:
+        continue
+
+    job_id = data.get("id")
+    if data.get("status") != "ok" or not data.get("public", True):
+        continue
+    if not job_id or not (OUT_DIR / f"{job_id}.png").exists():
+        continue
+
+    entries.append({
+        "id": job_id,
+        "title": data.get("title", job_id),
+        "date": data.get("date", ""),
+        "run": data.get("run", ""),
+        "hour": data.get("hour", 0),
+        "image": f"output/{job_id}.png",
+        "json": f"output/{job_id}.json",
+        "custom_script": bool(data.get("custom_script", False)),
+        "created_at": data.get("created_at", ""),
+    })
+
+entries.sort(key=lambda x: x["created_at"], reverse=True)
+(OUT_DIR / "gallery.json").write_text(
+    json.dumps(entries[:100], indent=2),
+    encoding="utf-8",
+)
+print(f"Gallery updated with {len(entries[:100])} plots.")
