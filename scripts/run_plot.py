@@ -1,0 +1,460 @@
+import json
+import os
+import re
+import shutil
+import subprocess
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import eccodes
+import numpy as np
+from netCDF4 import Dataset
+
+NOMADS_BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
+
+LEVEL_SHORT_TO_NOMADS = {
+    "sfc": "surface",
+    "msl": "mean_sea_level",
+    "2m": "2_m_above_ground",
+    "10m": "10_m_above_ground",
+    "80m": "80_m_above_ground",
+    "eatm": "entire_atmosphere",
+    "clm": "entire_atmosphere_%5C%28considered_as_a_single_layer%5C%29",
+    "trop": "tropopause",
+    "maxw": "max_wind",
+}
+
+NOMADS_TO_SHORT = {
+    "surface": "sfc",
+    "mean_sea_level": "msl",
+    "2_m_above_ground": "2m",
+    "10_m_above_ground": "10m",
+    "80_m_above_ground": "80m",
+    "entire_atmosphere": "eatm",
+    "tropopause": "trop",
+    "max_wind": "maxw",
+}
+
+FORBIDDEN_PATTERNS = [
+    r"^\s*['\"]?\s*!",
+    r"\bwrite\s*\(",
+    r"\bread\s*\(",
+    r"\bopen\b",
+    r"\bsdfopen\b",
+    r"\bxdfopen\b",
+    r"\bfwrite\b",
+    r"\bgxprint\b",
+    r"\bprintim\b",
+    r"\benable\s+print\b",
+    r"`",
+    r";\s*!",
+]
+
+CBARN_GS = """function main(args)
+'q shades'
+shdinfo = result
+if (subwrd(shdinfo,1)='None') ; return ; endif
+'q gxinfo'
+rec2 = sublin(result,2)
+rec3 = sublin(result,3)
+rec4 = sublin(result,4)
+xsiz = subwrd(rec2,4)
+xmin = subwrd(rec3,4)
+xmax = subwrd(rec3,6)
+ymin = subwrd(rec4,4)
+
+cnum = subwrd(shdinfo,5)
+if (cnum < 2) ; return ; endif
+xwid = (xmax - xmin) / cnum
+ybot = ymin - 0.55
+if (ybot < 0.15) ; ybot = 0.15 ; endif
+ytop = ybot + 0.22
+
+i = 1
+while (i <= cnum)
+  rec = sublin(shdinfo, i + 1)
+  col = subwrd(rec, 1)
+  hi  = subwrd(rec, 3)
+  x1 = xmin + (i - 1) * xwid
+  x2 = x1 + xwid
+  'set line 'col
+  'draw recf 'x1' 'ybot' 'x2' 'ytop
+  'set line 1 1 2'
+  'draw rec 'x1' 'ybot' 'x2' 'ytop
+  if (i < cnum)
+    'set string 1 tc 3 0'
+    'set strsiz 0.10 0.11'
+    'draw string 'x2' '(ybot - 0.06)' 'hi
+  endif
+  i = i + 1
+endwhile
+return
+"""
+
+
+def nomads_level_from_any(level: str) -> str:
+    lvl = level.strip()
+    if lvl in LEVEL_SHORT_TO_NOMADS:
+        return LEVEL_SHORT_TO_NOMADS[lvl]
+    m = re.fullmatch(r"(\d+)mb", lvl, re.IGNORECASE)
+    if m:
+        return f"{m.group(1)}_mb"
+    return lvl
+
+
+def short_level_from_nomads(level: str) -> str:
+    lvl = level.strip()
+    if lvl in NOMADS_TO_SHORT:
+        return NOMADS_TO_SHORT[lvl]
+    m = re.fullmatch(r"(\d+)_mb", lvl, re.IGNORECASE)
+    if m:
+        return f"{m.group(1)}mb"
+    return re.sub(r"[^A-Za-z0-9]", "", lvl)[:8]
+
+
+def grads_var_name(var: str, level: str) -> str:
+    clean_var = re.sub(r"[^A-Za-z0-9]", "", var).upper()
+    short_lvl = short_level_from_nomads(level)
+    return f"{clean_var}_{short_lvl}"
+
+
+def resolve_latest_gfs(date_str: str, run_str: str):
+    if date_str and date_str.lower() not in ("auto", "latest"):
+        run_clean = str(run_str or "00").zfill(2)
+        return date_str.replace("-", ""), run_clean
+    ref = datetime.now(timezone.utc) - timedelta(hours=5)
+    cycle = (ref.hour // 6) * 6
+    return ref.strftime("%Y%m%d"), f"{cycle:02d}"
+
+
+def normalize_hour(hour_val) -> int:
+    h = int(hour_val)
+    h = max(0, min(384, h))
+    if h > 120:
+        h = round(h / 3) * 3
+    return h
+
+
+def sanitize_user_script(script: str) -> str:
+    if len(script) > 8000:
+        raise ValueError("Custom GrADS script is too long (max 8000 chars).")
+    for idx, line in enumerate(script.splitlines(), start=1):
+        for pat in FORBIDDEN_PATTERNS:
+            if re.search(pat, line, re.IGNORECASE):
+                raise ValueError(f"Blocked unsafe GrADS command on line {idx}: {line.strip()}")
+    return script
+
+
+def extract_vars_from_script(script: str):
+    found = set()
+    for match in re.finditer(r"\b([A-Z][A-Z0-9]{1,8})_([0-9]+mb|sfc|msl|2m|10m|80m|eatm|trop|maxw)\b", script):
+        var_name = match.group(1)
+        lvl_nomads = nomads_level_from_any(match.group(2))
+        found.add((var_name, lvl_nomads))
+    return found
+
+
+def build_nomads_url(date_ymd: str, run_hh: str, fhour: int, var: str, level: str, domain: dict) -> str:
+    fstr = f"{fhour:03d}"
+    params = [
+        ("file", f"gfs.t{run_hh}z.pgrb2.0p25.f{fstr}"),
+        (f"var_{var}", "on"),
+        (f"lev_{level}", "on"),
+        ("subregion", ""),
+        ("leftlon", str(domain["lon_min"])),
+        ("rightlon", str(domain["lon_max"])),
+        ("toplat", str(domain["lat_max"])),
+        ("bottomlat", str(domain["lat_min"])),
+        ("dir", f"/gfs.{date_ymd}/{run_hh}/atmos"),
+    ]
+    return f"{NOMADS_BASE}?{urllib.parse.urlencode(params)}"
+
+
+def download_field(args):
+    date_ymd, run_hh, fhour, var, level, domain, work_dir = args
+    url = build_nomads_url(date_ymd, run_hh, fhour, var, level, domain)
+    gname = grads_var_name(var, level)
+    out_file = work_dir / f"{gname}.grb2"
+    req = urllib.request.Request(url, headers={"User-Agent": "wxmaps-gfs-bot/1.0"})
+    with urllib.request.urlopen(req, timeout=45) as resp:
+        raw = resp.read()
+    if len(raw) < 100 or not raw.startswith(b"GRIB"):
+        raise RuntimeError(f"NOAA NOMADS did not return GRIB2 for {var} at {level} ({date_ymd} {run_hh}Z f{fhour:03d}).")
+    out_file.write_bytes(raw)
+    return gname, out_file
+
+
+def read_grib2_grid(grib_path: Path, req_lon_min: float):
+    with open(grib_path, "rb") as f:
+        gid = eccodes.codes_grib_new_from_file(f)
+        if gid is None:
+            raise RuntimeError(f"Empty GRIB2 file: {grib_path.name}")
+        try:
+            ni = eccodes.codes_get(gid, "Ni")
+            nj = eccodes.codes_get(gid, "Nj")
+            lat1 = float(eccodes.codes_get(gid, "latitudeOfFirstGridPointInDegrees"))
+            lat2 = float(eccodes.codes_get(gid, "latitudeOfLastGridPointInDegrees"))
+            lon1 = float(eccodes.codes_get(gid, "longitudeOfFirstGridPointInDegrees"))
+            lon2 = float(eccodes.codes_get(gid, "longitudeOfLastGridPointInDegrees"))
+            vals = eccodes.codes_get_values(gid).astype(np.float32).reshape((nj, ni))
+        finally:
+            eccodes.codes_release(gid)
+
+    if lat1 > lat2:
+        vals = vals[::-1, :]
+        lats = np.linspace(lat2, lat1, nj, dtype=np.float32)
+    else:
+        lats = np.linspace(lat1, lat2, nj, dtype=np.float32)
+
+    if lon1 > lon2:
+        lons = np.linspace(lon1 - 360.0, lon2, ni, dtype=np.float32)
+    elif req_lon_min < 0 and lon1 > 180.0:
+        lons = np.linspace(lon1 - 360.0, lon2 - 360.0, ni, dtype=np.float32)
+    else:
+        lons = np.linspace(lon1, lon2, ni, dtype=np.float32)
+
+    return lats, lons, vals
+
+
+def write_netcdf(nc_path: Path, grids: dict, lats: np.ndarray, lons: np.ndarray, date_ymd: str, run_hh: str, fhour: int):
+    valid_dt = datetime.strptime(f"{date_ymd}{run_hh}", "%Y%m%d%H") + timedelta(hours=fhour)
+    with Dataset(nc_path, "w", format="NETCDF3_CLASSIC") as ds:
+        ds.createDimension("time", 1)
+        ds.createDimension("lat", len(lats))
+        ds.createDimension("lon", len(lons))
+
+        v_time = ds.createVariable("time", "f8", ("time",))
+        v_time.units = valid_dt.strftime("hours since %Y-%m-%d %H:00:00")
+        v_time.calendar = "standard"
+        v_time[:] = [0.0]
+
+        v_lat = ds.createVariable("lat", "f4", ("lat",))
+        v_lat.units = "degrees_north"
+        v_lat.axis = "Y"
+        v_lat[:] = lats
+
+        v_lon = ds.createVariable("lon", "f4", ("lon",))
+        v_lon.units = "degrees_east"
+        v_lon.axis = "X"
+        v_lon[:] = lons
+
+        for name, arr in grids.items():
+            var = ds.createVariable(name, "f4", ("time", "lat", "lon"), fill_value=-9999.0)
+            var[0, :, :] = arr
+
+
+def palette_commands(palette: str) -> str:
+    if palette == "vvel":
+        return "\n".join([
+            "'set rgb 31  20  40 180'",
+            "'set rgb 32  60 130 230'",
+            "'set rgb 33 150 205 255'",
+            "'set rgb 34 245 245 245'",
+            "'set rgb 35 255 210 130'",
+            "'set rgb 36 240 120  40'",
+            "'set rgb 37 180  20  20'",
+            "'set clevs -1.5 -0.8 -0.2 0.2 0.8 1.5'",
+            "'set ccols 31 32 33 34 35 36 37'",
+        ])
+    if palette == "temp":
+        return "\n".join([
+            "'set rgb 21  75   0 130'",
+            "'set rgb 22   0  70 200'",
+            "'set rgb 23   0 170 255'",
+            "'set rgb 24 120 220 255'",
+            "'set rgb 25 220 255 220'",
+            "'set rgb 26  80 200  80'",
+            "'set rgb 27 255 230  50'",
+            "'set rgb 28 255 130   0'",
+            "'set rgb 29 210   0   0'",
+            "'set clevs -16 -12 -8 -4 0 4 8 16 24'",
+            "'set ccols 21 22 23 24 25 26 27 28 29'",
+        ])
+    return ""
+
+
+def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int) -> str:
+    primary = payload.get("primary", {})
+    p_var = primary.get("var", "VVEL")
+    p_lvl = nomads_level_from_any(primary.get("level", "700_mb"))
+    p_gname = grads_var_name(p_var, p_lvl)
+    p_expr = f"{p_gname} - 273.15" if p_var.upper() == "TMP" else p_gname
+    pal = palette_commands(primary.get("palette", "auto"))
+
+    lines = [
+        "'set gxout shaded'",
+        pal,
+        f"'d {p_expr}'",
+        "'run cbarn.gs'",
+    ]
+
+    overlay = payload.get("overlay", {})
+    mode = overlay.get("mode", "none")
+    if mode == "contour" and overlay.get("var"):
+        o_gname = grads_var_name(overlay["var"], nomads_level_from_any(overlay.get("level", "500_mb")))
+        cint = overlay.get("cint", "")
+        lines.append("'set gxout contour'")
+        if cint:
+            lines.append(f"'set cint {cint}'")
+        lines.append("'set ccolor 1'")
+        lines.append("'set clab on'")
+        lines.append(f"'d {o_gname}'")
+    elif mode == "diff" and overlay.get("var_a") and overlay.get("var_b"):
+        a_name = grads_var_name(overlay["var_a"], nomads_level_from_any(overlay["level_a"]))
+        b_name = grads_var_name(overlay["var_b"], nomads_level_from_any(overlay["level_b"]))
+        cint = overlay.get("cint", "2")
+        lines.extend([
+            "'set gxout contour'",
+            f"'set cint {cint}'",
+            "'set ccolor 1'",
+            "'set clab on'",
+            f"'d {a_name} - {b_name}'",
+        ])
+
+    title = payload.get("title") or f"GFS {date_ymd} {run_hh}Z +{fhour:03d}h | {p_gname}"
+    safe_title = title.replace("'", "")
+    lines.append(f"'draw title {safe_title}'")
+    return "\n".join([ln for ln in lines if ln])
+
+
+def main():
+    job_id = re.sub(r"[^A-Za-z0-9_-]", "", os.environ.get("JOB_ID", "test_job"))[:32]
+    payload = json.loads(os.environ.get("PAYLOAD_JSON", "{}"))
+
+    work_dir = Path("/tmp/grads_work")
+    out_dir = Path("/tmp/out")
+    if work_dir.exists():
+        shutil.rmtree(work_dir)
+    work_dir.mkdir(parents=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    date_ymd, run_hh = resolve_latest_gfs(payload.get("date", "auto"), payload.get("run", "00"))
+    fhour = normalize_hour(payload.get("hour", 24))
+    domain = payload.get("domain", {"lat_min": 20, "lat_max": 50, "lon_min": 15, "lon_max": 50})
+    domain = {
+        "lat_min": max(-90.0, min(90.0, float(domain.get("lat_min", 20)))),
+        "lat_max": max(-90.0, min(90.0, float(domain.get("lat_max", 50)))),
+        "lon_min": max(-180.0, min(360.0, float(domain.get("lon_min", 15)))),
+        "lon_max": max(-180.0, min(360.0, float(domain.get("lon_max", 50)))),
+    }
+
+    meta = {
+        "id": job_id,
+        "status": "error",
+        "title": payload.get("title") or f"GFS {date_ymd} {run_hh}Z +{fhour:03d}h",
+        "date": date_ymd,
+        "run": run_hh,
+        "hour": fhour,
+        "domain": domain,
+        "public": bool(payload.get("public", True)),
+        "custom_script": bool(payload.get("custom_script")),
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "point": None,
+        "grads_log": "",
+        "script_body": "",
+        "error": "",
+    }
+
+    try:
+        custom_body = (payload.get("custom_script") or "").strip()
+        if custom_body:
+            body_gs = sanitize_user_script(custom_body)
+        else:
+            body_gs = generate_default_body(payload, date_ymd, run_hh, fhour)
+        meta["script_body"] = body_gs
+
+        needed = set()
+        primary = payload.get("primary", {})
+        if primary.get("var"):
+            needed.add((primary["var"].upper(), nomads_level_from_any(primary.get("level", "700_mb"))))
+
+        overlay = payload.get("overlay", {})
+        if overlay.get("mode") == "contour" and overlay.get("var"):
+            needed.add((overlay["var"].upper(), nomads_level_from_any(overlay.get("level", "500_mb"))))
+        elif overlay.get("mode") == "diff" and overlay.get("var_a") and overlay.get("var_b"):
+            needed.add((overlay["var_a"].upper(), nomads_level_from_any(overlay["level_a"])))
+            needed.add((overlay["var_b"].upper(), nomads_level_from_any(overlay["level_b"])))
+
+        needed.update(extract_vars_from_script(body_gs))
+        if not needed:
+            raise ValueError("No GFS variables specified to download.")
+
+        tasks = [(date_ymd, run_hh, fhour, v, l, domain, work_dir) for (v, l) in sorted(needed)]
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            downloaded = list(ex.map(download_field, tasks))
+
+        grids = {}
+        lats = lons = None
+        for gname, gpath in downloaded:
+            la, lo, arr = read_grib2_grid(gpath, domain["lon_min"])
+            if lats is None:
+                lats, lons = la, lo
+            grids[gname] = arr
+
+        write_netcdf(work_dir / "data.nc", grids, lats, lons, date_ymd, run_hh, fhour)
+        (work_dir / "cbarn.gs").write_text(CBARN_GS, encoding="utf-8")
+
+        header = "\n".join([
+            "'reinit'",
+            "'sdfopen data.nc'",
+            f"'set lat {domain['lat_min']} {domain['lat_max']}'",
+            f"'set lon {domain['lon_min']} {domain['lon_max']}'",
+            "'set mpdset hires'",
+            "'set grads off'",
+            "'set grid on'",
+        ])
+        footer = "\n".join([
+            "'gxprint plot.png x1200 y850 white'",
+            "'quit'",
+        ])
+        (work_dir / "plot.gs").write_text(f"{header}\n\n{body_gs}\n\n{footer}\n", encoding="utf-8")
+
+        safe_env = {
+            "PATH": "/usr/local/bin:/usr/bin:/bin",
+            "HOME": str(work_dir),
+            "GADDIR": "/usr/share/grads",
+            "GASCRP": str(work_dir),
+        }
+        proc = subprocess.run(
+            ["grads", "-blc", "run plot.gs"],
+            cwd=work_dir,
+            env=safe_env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        meta["grads_log"] = (proc.stdout + "\n" + proc.stderr).strip()[-3000:]
+
+        png_src = work_dir / "plot.png"
+        if not png_src.exists() or png_src.stat().st_size < 1000:
+            raise RuntimeError("GrADS did not produce a valid PNG image. Check grads_log.")
+
+        shutil.copy2(png_src, out_dir / f"{job_id}.png")
+
+        pt = payload.get("point")
+        if pt and pt.get("lat") is not None and pt.get("lon") is not None:
+            plat, plon = float(pt["lat"]), float(pt["lon"])
+            ilat = int(np.argmin(np.abs(lats - plat)))
+            ilon = int(np.argmin(np.abs(lons - plon)))
+            values = {k: round(float(v[ilat, ilon]), 4) for k, v in grids.items()}
+            meta["point"] = {
+                "requested": {"lat": plat, "lon": plon},
+                "grid": {"lat": round(float(lats[ilat]), 2), "lon": round(float(lons[ilon]), 2)},
+                "values": values,
+            }
+
+        meta["status"] = "ok"
+        meta["image"] = f"output/{job_id}.png"
+    except Exception as exc:
+        meta["error"] = str(exc)
+
+    (out_dir / f"{job_id}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    print(f"Finished {job_id} with status={meta['status']}")
+
+
+if __name__ == "__main__":
+    main()
+  
