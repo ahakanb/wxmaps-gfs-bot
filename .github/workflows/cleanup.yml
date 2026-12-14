@@ -1,0 +1,27 @@
+name: Daily Output Cleanup
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 24 saatten eski haritalari temizle
+        run: |
+          mkdir -p output
+          find output -type f \( -name "*.png" -o -name "*.json" \) ! -name "gallery.json" -mmin +1440 -delete
+          python3 scripts/build_gallery.py
+
+      - name: Degisiklikleri kaydet
+        run: |
+          git config user.name "wxmaps-bot"
+          git config user.email "bot@wxmaps.net"
+          git add output/
+          git commit -m "Daily cleanup of old plots" || exit 0
+          git push origin main
+          
