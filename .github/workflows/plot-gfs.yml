@@ -1,0 +1,56 @@
+name: Run GFS GrADS Plot
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Unique job ID (ornek: test_vvel)"
+        required: true
+        default: "test_vvel_01"
+        type: string
+      payload:
+        description: "Plot configuration JSON"
+        required: true
+        default: '{"date":"auto","run":"00","hour":24,"title":"GFS 700 hPa VVEL & T1000-T700","domain":{"lat_min":20,"lat_max":50,"lon_min":15,"lon_max":50},"primary":{"var":"VVEL","level":"700_mb","palette":"vvel"},"overlay":{"mode":"diff","var_a":"TMP","level_a":"1000_mb","var_b":"TMP","level_b":"700_mb","cint":2},"point":{"lat":30.0,"lon":22.0},"public":true}'
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: GrADS ve ecCodes kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y grads libeccodes0 python3-netcdf4 python3-numpy
+          pip install --break-system-packages eccodes
+
+      - name: GFS indir ve GrADS ile ciz
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          PAYLOAD_JSON: ${{ inputs.payload }}
+        run: |
+          python3 scripts/run_plot.py
+
+      - name: Ciktiyi cakismasiz kaydet ve galeriyi guncelle
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          git config user.name "wxmaps-bot"
+          git config user.email "bot@wxmaps.net"
+          mkdir -p output
+          for i in 1 2 3 4 5 6; do
+            git fetch origin main
+            git reset --hard origin/main
+            mkdir -p output
+            cp /tmp/out/* output/
+            python3 scripts/build_gallery.py
+            git add output/
+            git commit -m "Plot ${JOB_ID}" || exit 0
+            git push origin main && exit 0
+            sleep $((RANDOM % 3 + 1))
+          done
+          exit 1
+          
