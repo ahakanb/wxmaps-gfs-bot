@@ -229,8 +229,8 @@ def normalize_hour(hour_val) -> int:
 
 
 def sanitize_user_script(script: str) -> str:
-    if len(script) > 12000:
-        raise ValueError("Custom script is too long (max 12000 chars).")
+    if len(script) > 120000:
+        raise ValueError("Custom script is too long (max 120000 chars).")
     for idx, line in enumerate(script.splitlines(), start=1):
         for pat in FORBIDDEN_PATTERNS:
             if re.search(pat, line, re.IGNORECASE):
