@@ -602,6 +602,10 @@ def read_grid_file(data_path: Path, req_lon_min: float):
         if gid is None:
             raise RuntimeError(f"Data grid could not be read for {data_path.stem}.")
         try:
+            try:
+                eccodes.codes_set(gid, "missingValue", -9999.0)
+            except Exception:
+                pass
             ni = eccodes.codes_get(gid, "Ni")
             nj = eccodes.codes_get(gid, "Nj")
             lat1 = float(eccodes.codes_get(gid, "latitudeOfFirstGridPointInDegrees"))
@@ -611,6 +615,8 @@ def read_grid_file(data_path: Path, req_lon_min: float):
             vals = eccodes.codes_get_values(gid).astype(np.float32).reshape((nj, ni))
         finally:
             eccodes.codes_release(gid)
+
+    vals = np.where(np.isfinite(vals), vals, -9999.0).astype(np.float32)
 
     if lat1 > lat2:
         vals = vals[::-1, :]
@@ -880,6 +886,7 @@ def write_netcdf(nc_path: Path, grids: dict, lats: np.ndarray, lons: np.ndarray,
 
         for name, arr in grids.items():
             var = ds.createVariable(name, "f4", ("time", "lat", "lon"), fill_value=-9999.0)
+            var.missing_value = np.float32(-9999.0)
             var[0, :, :] = arr
 
 
@@ -907,8 +914,9 @@ def palette_commands(palette: str) -> str:
             "'set rgb 27 255 230  50'",
             "'set rgb 28 255 130   0'",
             "'set rgb 29 210   0   0'",
+            "'set rgb 30 140   0  30'",
             "'set clevs -16 -12 -8 -4 0 4 8 16 24'",
-            "'set ccols 21 22 23 24 25 26 27 28 29'",
+            "'set ccols 21 22 23 24 25 26 27 28 29 30'",
         ])
     if palette == "precip":
         return "\n".join([
@@ -923,6 +931,20 @@ def palette_commands(palette: str) -> str:
             "'set rgb 49 150  20 180'",
             "'set clevs 0.5 2 5 10 20 35 50 75'",
             "'set ccols 41 42 43 44 45 46 47 48 49'",
+        ])
+    if palette == "snow":
+        return "\n".join([
+            "'set rgb 71 255 255 255'",
+            "'set rgb 72 224 242 254'",
+            "'set rgb 73 165 216 255'",
+            "'set rgb 74  96 165 250'",
+            "'set rgb 75  37  99 235'",
+            "'set rgb 76  99  62 212'",
+            "'set rgb 77 147  51 234'",
+            "'set rgb 78 192  38 211'",
+            "'set rgb 79 131  24  67'",
+            "'set clevs 0.02 0.05 0.1 0.2 0.4 0.7 1.0 1.5'",
+            "'set ccols 71 72 73 74 75 76 77 78 79'",
         ])
     if palette == "rh":
         return "\n".join([
@@ -965,7 +987,10 @@ def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int)
         p_expr = p_gname
 
     p_unit = infer_display_unit(p_var, p_gname, p_expr)
-    pal = palette_commands(primary.get("palette", "auto"))
+    pal_name = primary.get("palette", "auto")
+    if p_var == "SNOD" and pal_name in ("precip", "vvel"):
+        pal_name = "snow"
+    pal = palette_commands(pal_name)
 
     lines = [
         "'set parea 0.85 10.35 1.32 7.78'",
@@ -1202,7 +1227,11 @@ def main():
             plat, plon = float(pt["lat"]), float(pt["lon"])
             ilat = int(np.argmin(np.abs(lats - plat)))
             ilon = int(np.argmin(np.abs(lons - plon)))
-            values = {k: round(float(v[ilat, ilon]), 4) for k, v in grids.items()}
+            values = {}
+            for k, v in grids.items():
+                val = float(v[ilat, ilon])
+                if np.isfinite(val) and abs(val + 9999.0) > 1.0:
+                    values[k] = round(val, 4)
             meta["point"] = {
                 "requested": {"lat": plat, "lon": plon},
                 "grid": {"lat": round(float(lats[ilat]), 2), "lon": round(float(lons[ilon]), 2)},
