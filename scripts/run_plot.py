@@ -459,6 +459,8 @@ def main():
         custom_body = (payload.get("custom_script") or "").strip()
         if custom_body:
             body_gs = sanitize_user_script(custom_body)
+            domain = extract_domain_from_script(body_gs, domain)
+            meta["domain"] = domain
         else:
             body_gs = generate_default_body(payload, date_ymd, run_hh, fhour)
         meta["script_body"] = body_gs
