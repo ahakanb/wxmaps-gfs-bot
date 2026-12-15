@@ -1,0 +1,21 @@
+{
+  "id": "wxm_443f6975c776",
+  "status": "error",
+  "title": "wxmaps.net 20261215 00Z +024h",
+  "date": "20261215",
+  "run": "00",
+  "hour": 24,
+  "domain": {
+    "lat_min": 20.0,
+    "lat_max": 50.0,
+    "lon_min": 15.0,
+    "lon_max": 50.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-15T07:48:58Z",
+  "point": null,
+  "grads_log": "",
+  "script_body": "",
+  "error": "Custom script is too long (max 8000 chars)."
+}
