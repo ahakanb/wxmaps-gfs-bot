@@ -13,9 +13,11 @@ from pathlib import Path
 
 import eccodes
 import numpy as np
-from netCDF4 import Dataset
+from netCDF4 import Dataset, num2date
 
 DATA_SOURCE_BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
+CPC_DODSC_BASE = "https://psl.noaa.gov/thredds/dodsC/Datasets/cpc_global_temp"
+CPC_NCSS_BASE = "https://psl.noaa.gov/thredds/ncss/grid/Datasets/cpc_global_temp"
 
 LEVEL_SHORT_TO_SOURCE = {
     "sfc": "surface",
@@ -70,10 +72,60 @@ FORBIDDEN_PATTERNS = [
     r";\s*!",
 ]
 
+VAR_BASE_UNITS = {
+    "TMP": "K",
+    "DPT": "K",
+    "TMAX": "K",
+    "TMIN": "K",
+    "TSOIL": "K",
+    "APTMP": "K",
+    "POT": "K",
+    "PRMSL": "Pa",
+    "MSLET": "Pa",
+    "PRES": "Pa",
+    "HGT": "gpm",
+    "RH": "%",
+    "SPFH": "kg/kg",
+    "VVEL": "Pa/s",
+    "UGRD": "m/s",
+    "VGRD": "m/s",
+    "GUST": "m/s",
+    "APCP": "mm",
+    "ACPCP": "mm",
+    "NCPCP": "mm",
+    "PWAT": "mm",
+    "WEASD": "mm",
+    "PRATE": "mm/s",
+    "CAPE": "J/kg",
+    "CIN": "J/kg",
+    "TCDC": "%",
+    "LCDC": "%",
+    "MCDC": "%",
+    "HCDC": "%",
+    "HPBL": "m",
+    "VIS": "m",
+    "SNOD": "m",
+    "ABSV": "1/s",
+    "HLCY": "m2/s2",
+    "REFC": "dBZ",
+    "REFD": "dBZ",
+    "LFTX": "K",
+    "4LFTX": "K",
+    "DSWRF": "W/m2",
+    "DLWRF": "W/m2",
+    "USWRF": "W/m2",
+    "ULWRF": "W/m2",
+    "SHTFL": "W/m2",
+    "LHTFL": "W/m2",
+}
+
 CBARN_GS = """function main(args)
+unit = args
 'q shades'
 shdinfo = result
-if (subwrd(shdinfo,1)='None') ; return ; endif
+if (subwrd(shdinfo,1)='None')
+  return
+endif
 'q gxinfo'
 rec3 = sublin(result,3)
 rec4 = sublin(result,4)
@@ -83,11 +135,19 @@ ymin = subwrd(rec4,4)
 
 line1 = sublin(shdinfo,1)
 cnum = subwrd(line1,5)
-if (cnum < 2) ; return ; endif
-xwid = (xmax - xmin) / cnum
-ybot = ymin - 0.58
-if (ybot < 0.22) ; ybot = 0.22 ; endif
-ytop = ybot + 0.22
+if (cnum < 2)
+  return
+endif
+bar_max = xmax
+if (unit != '')
+  bar_max = xmax - 0.85
+endif
+xwid = (bar_max - xmin) / cnum
+ybot = ymin - 0.66
+if (ybot < 0.50)
+  ybot = 0.50
+endif
+ytop = ybot + 0.21
 ylbl = ybot - 0.06
 
 i = 1
@@ -108,6 +168,13 @@ while (i <= cnum)
   endif
   i = i + 1
 endwhile
+if (unit != '')
+  ux = bar_max + 0.08
+  uy = (ybot + ytop) / 2
+  'set string 1 l 5 0'
+  'set strsiz 0.10 0.11'
+  'draw string 'ux' 'uy' ['unit']'
+endif
 return
 """
 
@@ -202,7 +269,7 @@ def parse_compare_directive(script: str):
     m = re.search(r"^\s*\*\s*@COMPARE_RUNS\b(.*)$", script, re.IGNORECASE | re.MULTILINE)
     if not m:
         return None
-    opts = dict(re.findall(r"(\w+)=([^\s]+)", m.group(1)))
+    opts = dict(re.findall(r"(\w+)=([A-Za-z0-9_,.-]+)", m.group(1)))
     valid_cycles = {"00", "06", "12", "18"}
     runs = []
     for r in opts.get("runs", "00,06,12,18").split(","):
@@ -233,6 +300,263 @@ def extract_compare_base_vars(script: str, runs: list):
     if len(found) > 2:
         raise ValueError("Multi-run comparison supports at most 2 variables at a time.")
     return sorted(found)
+
+
+def parse_climate_directive(script: str):
+    m = re.search(r"^\s*\*\s*@CLIMATE_ANOM\b(.*)$", script, re.IGNORECASE | re.MULTILINE)
+    if not m:
+        return None
+    opts = dict(re.findall(r"(\w+)=([A-Za-z0-9_,.-]+)", m.group(1)))
+    days = max(7, min(90, int(opts.get("days", "30"))))
+    month_str = opts.get("month", "").strip()
+    if month_str and not re.fullmatch(r"\d{4}-\d{2}", month_str):
+        month_str = ""
+    return {"days": days, "month": month_str}
+
+
+def _fetch_cpc_subset(fname: str, var_name: str, lat_lo: float, lat_hi: float, lon_lo: float, lon_hi: float, work_dir: Path):
+    def _clean_var(ds, vname):
+        if vname in ds.variables:
+            return ds.variables[vname]
+        skip = {"lat", "lon", "time", "latitude", "longitude", "climatology_bounds", "valid_yr_count"}
+        for k in ds.variables:
+            if k not in skip:
+                return ds.variables[k]
+        raise RuntimeError(f"Variable {vname} not found in {fname}")
+
+    def _to_celsius(arr, vobj):
+        arr = np.ma.filled(np.ma.masked_invalid(arr), np.nan).astype(np.float32)
+        arr[(arr < -120.0) | (arr > 120.0)] = np.nan
+        units = str(getattr(vobj, "units", "")).lower()
+        if "k" in units and "c" not in units:
+            arr = arr - 273.15
+        return arr
+
+    try:
+        with Dataset(f"{CPC_DODSC_BASE}/{fname}", "r") as ds:
+            lats = np.array(ds.variables["lat"][:], dtype=np.float64)
+            lons_raw = np.array(ds.variables["lon"][:], dtype=np.float64)
+            tvar = ds.variables["time"]
+            t_dates = [
+                datetime(d.year, d.month, d.day).date()
+                for d in num2date(tvar[:], tvar.units, getattr(tvar, "calendar", "standard"))
+            ]
+            lat_idx = np.where((lats >= lat_lo) & (lats <= lat_hi))[0]
+            if len(lat_idx) == 0:
+                raise RuntimeError("No latitude grid points in requested domain.")
+            i0, i1 = int(lat_idx[0]), int(lat_idx[-1]) + 1
+            sub_lats = lats[i0:i1]
+            vobj = _clean_var(ds, var_name)
+
+            if lon_lo < 0 and lon_hi > 0:
+                w_idx = np.where(lons_raw >= (lon_lo % 360.0))[0]
+                e_idx = np.where(lons_raw <= (lon_hi % 360.0))[0]
+                parts, lon_parts = [], []
+                if len(w_idx):
+                    parts.append(_to_celsius(vobj[:, i0:i1, int(w_idx[0]):int(w_idx[-1]) + 1], vobj))
+                    lon_parts.append(lons_raw[int(w_idx[0]):int(w_idx[-1]) + 1] - 360.0)
+                if len(e_idx):
+                    parts.append(_to_celsius(vobj[:, i0:i1, int(e_idx[0]):int(e_idx[-1]) + 1], vobj))
+                    lon_parts.append(lons_raw[int(e_idx[0]):int(e_idx[-1]) + 1])
+                arr = np.concatenate(parts, axis=2)
+                sub_lons = np.concatenate(lon_parts)
+            else:
+                if lon_lo < 0:
+                    j_idx = np.where((lons_raw >= (lon_lo % 360.0)) & (lons_raw <= (lon_hi % 360.0)))[0]
+                    sub_lons = lons_raw[int(j_idx[0]):int(j_idx[-1]) + 1] - 360.0
+                else:
+                    j_idx = np.where((lons_raw >= lon_lo) & (lons_raw <= lon_hi))[0]
+                    sub_lons = lons_raw[int(j_idx[0]):int(j_idx[-1]) + 1]
+                arr = _to_celsius(vobj[:, i0:i1, int(j_idx[0]):int(j_idx[-1]) + 1], vobj)
+
+            return t_dates, sub_lats, sub_lons, arr, int(arr.size * 4)
+    except Exception:
+        pass
+
+    last_err = None
+    for t_key in ("time", "temporal"):
+        params = urllib.parse.urlencode([
+            ("var", var_name),
+            ("north", f"{lat_hi:.2f}"),
+            ("south", f"{lat_lo:.2f}"),
+            ("west", f"{lon_lo:.2f}"),
+            ("east", f"{lon_hi:.2f}"),
+            ("horizStride", "1"),
+            (t_key, "all"),
+            ("accept", "netcdf"),
+        ])
+        url = f"{CPC_NCSS_BASE}/{fname}?{params}"
+        req = urllib.request.Request(url, headers={"User-Agent": "wxmaps.net/1.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                raw = resp.read()
+            tmp_nc = work_dir / f"cpc_{fname}"
+            tmp_nc.write_bytes(raw)
+            try:
+                with Dataset(tmp_nc, "r") as ds:
+                    lat_k = "lat" if "lat" in ds.variables else "latitude"
+                    lon_k = "lon" if "lon" in ds.variables else "longitude"
+                    sub_lats = np.array(ds.variables[lat_k][:], dtype=np.float64)
+                    sub_lons = np.array(ds.variables[lon_k][:], dtype=np.float64)
+                    if lon_lo < 0 and np.any(sub_lons > 180.0):
+                        sub_lons = np.where(sub_lons > 180.0, sub_lons - 360.0, sub_lons)
+                    tvar = ds.variables["time"]
+                    t_dates = [
+                        datetime(d.year, d.month, d.day).date()
+                        for d in num2date(tvar[:], tvar.units, getattr(tvar, "calendar", "standard"))
+                    ]
+                    vobj = _clean_var(ds, var_name)
+                    arr = _to_celsius(vobj[:], vobj)
+            finally:
+                if tmp_nc.exists():
+                    tmp_nc.unlink()
+            if arr.shape[0] > 1:
+                return t_dates, sub_lats, sub_lons, arr, len(raw)
+        except Exception as e:
+            last_err = e
+    raise RuntimeError(f"Could not fetch CPC climate dataset {fname}: {last_err}")
+
+
+def build_climate_anomaly_dataset(clim_cfg: dict, domain: dict, work_dir: Path):
+    t_start = time.perf_counter()
+    lat_lo = max(-89.75, domain["lat_min"] - 1.5)
+    lat_hi = min(89.75, domain["lat_max"] + 1.5)
+    lon_lo = max(-180.0, domain["lon_min"] - 1.5)
+    lon_hi = min(360.0, domain["lon_max"] + 1.5)
+
+    today = datetime.now(timezone.utc).date()
+    if clim_cfg["month"]:
+        years = [int(clim_cfg["month"][:4])]
+    else:
+        years = [today.year]
+        if today.timetuple().tm_yday <= clim_cfg["days"] + 5:
+            years = [today.year - 1, today.year]
+
+    jobs = [
+        ("tmax_ltm", "tmax.day.ltm.1991-2020.nc", "tmax"),
+        ("tmin_ltm", "tmin.day.ltm.1991-2020.nc", "tmin"),
+    ]
+    for yr in years:
+        jobs.append((f"tmax_{yr}", f"tmax.{yr}.nc", "tmax"))
+        jobs.append((f"tmin_{yr}", f"tmin.{yr}.nc", "tmin"))
+
+    def _run_job(j):
+        key, fn, vn = j
+        return key, _fetch_cpc_subset(fn, vn, lat_lo, lat_hi, lon_lo, lon_hi, work_dir)
+
+    fetched = {}
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for k, res in ex.map(_run_job, jobs):
+            fetched[k] = res
+
+    total_bytes = sum(v[4] for v in fetched.values())
+    _, lats_raw, lons_raw, tmax_ltm, _ = fetched["tmax_ltm"]
+    _, _, _, tmin_ltm, _ = fetched["tmin_ltm"]
+
+    obs_tmax, obs_tmin = {}, {}
+    for yr in years:
+        dt_x, _, _, ax, _ = fetched[f"tmax_{yr}"]
+        dt_n, _, _, an, _ = fetched[f"tmin_{yr}"]
+        for idx, d in enumerate(dt_x):
+            obs_tmax[d] = ax[idx]
+        for idx, d in enumerate(dt_n):
+            obs_tmin[d] = an[idx]
+
+    common_dates = sorted(set(obs_tmax.keys()) & set(obs_tmin.keys()))
+    if clim_cfg["month"]:
+        ty, tm = int(clim_cfg["month"][:4]), int(clim_cfg["month"][5:7])
+        selected = [d for d in common_dates if d.year == ty and d.month == tm]
+    else:
+        selected = common_dates[-clim_cfg["days"]:]
+
+    if not selected:
+        raise RuntimeError("No CPC daily temperature observations found for the requested period.")
+
+    lat_ord = np.argsort(lats_raw)
+    lon_ord = np.argsort(lons_raw)
+    lats_s = lats_raw[lat_ord].astype(np.float32)
+    lons_s = lons_raw[lon_ord].astype(np.float32)
+
+    nt, nj, ni = len(selected), len(lats_s), len(lons_s)
+    tmean_c = np.full((nt, nj, ni), np.nan, dtype=np.float32)
+    tclim_c = np.full((nt, nj, ni), np.nan, dtype=np.float32)
+    tanom_c = np.full((nt, nj, ni), np.nan, dtype=np.float32)
+
+    for i, d in enumerate(selected):
+        d_noleap = datetime(2001, d.month, 28 if (d.month == 2 and d.day == 29) else d.day).date()
+        doy_idx = (d_noleap - datetime(2001, 1, 1).date()).days
+        tx = obs_tmax[d][np.ix_(lat_ord, lon_ord)]
+        tn = obs_tmin[d][np.ix_(lat_ord, lon_ord)]
+        cx = tmax_ltm[doy_idx][np.ix_(lat_ord, lon_ord)]
+        cn = tmin_ltm[doy_idx][np.ix_(lat_ord, lon_ord)]
+        tm_day = 0.5 * (tx + tn)
+        cl_day = 0.5 * (cx + cn)
+        tmean_c[i] = tm_day
+        tclim_c[i] = cl_day
+        tanom_c[i] = tm_day - cl_day
+
+    in_lat = (lats_s >= domain["lat_min"]) & (lats_s <= domain["lat_max"])
+    in_lon = (lons_s >= domain["lon_min"]) & (lons_s <= domain["lon_max"])
+    w2d = np.cos(np.deg2rad(lats_s[in_lat]))[:, None] * np.ones((1, int(np.sum(in_lon))), dtype=np.float32)
+
+    daily_anom, daily_tmean, daily_tclim = [], [], []
+    for i in range(nt):
+        sa = tanom_c[i][np.ix_(in_lat, in_lon)]
+        st = tmean_c[i][np.ix_(in_lat, in_lon)]
+        sc = tclim_c[i][np.ix_(in_lat, in_lon)]
+        valid = np.isfinite(sa) & np.isfinite(st) & np.isfinite(sc)
+        if np.any(valid):
+            ws = float(np.sum(w2d[valid]))
+            daily_anom.append(float(np.sum(sa[valid] * w2d[valid]) / ws))
+            daily_tmean.append(float(np.sum(st[valid] * w2d[valid]) / ws))
+            daily_tclim.append(float(np.sum(sc[valid] * w2d[valid]) / ws))
+
+    anom_mean = float(np.mean(daily_anom)) if daily_anom else 0.0
+    a_lo = int(np.floor(min(-2.0, (min(daily_anom) if daily_anom else -2.0) - 1.0)))
+    a_hi = int(np.ceil(max(2.0, (max(daily_anom) if daily_anom else 2.0) + 1.0)))
+    tm_lo = int(np.floor(min((daily_tmean + daily_tclim) or [-5.0]) - 2.0))
+    tm_hi = int(np.ceil(max((daily_tmean + daily_tclim) or [15.0]) + 2.0))
+
+    out_nc = work_dir / "data.nc"
+    with Dataset(out_nc, "w", format="NETCDF3_CLASSIC") as ds:
+        ds.createDimension("time", nt)
+        ds.createDimension("lat", nj)
+        ds.createDimension("lon", ni)
+
+        vt = ds.createVariable("time", "f8", ("time",))
+        vt.units = f"days since {selected[0].strftime('%Y-%m-%d')} 00:00:00"
+        vt.calendar = "standard"
+        vt[:] = [(d - selected[0]).days for d in selected]
+
+        vla = ds.createVariable("lat", "f4", ("lat",))
+        vla.units = "degrees_north"
+        vla.axis = "Y"
+        vla[:] = lats_s
+
+        vlo = ds.createVariable("lon", "f4", ("lon",))
+        vlo.units = "degrees_east"
+        vlo.axis = "X"
+        vlo[:] = lons_s
+
+        for name, cube in (("TANOM", tanom_c), ("TMEAN", tmean_c), ("TCLIM", tclim_c)):
+            nv = ds.createVariable(name, "f4", ("time", "lat", "lon"), fill_value=-9999.0)
+            nv.missing_value = np.float32(-9999.0)
+            nv[:] = np.where(np.isfinite(cube), cube, -9999.0).astype(np.float32)
+
+    dl_sec = round(time.perf_counter() - t_start, 2)
+    dl_mb = round(total_bytes / (1024 * 1024), 2)
+    return out_nc, {
+        "t_count": nt,
+        "anom_start": selected[0].strftime("%Y-%m-%d"),
+        "anom_end": selected[-1].strftime("%Y-%m-%d"),
+        "anom_mean": f"{anom_mean:+.2f}",
+        "a_lo": a_lo,
+        "a_hi": a_hi,
+        "tm_lo": tm_lo,
+        "tm_hi": tm_hi,
+        "dl_sec": dl_sec,
+        "dl_mb": dl_mb,
+    }
 
 
 def build_data_url(date_ymd: str, run_hh: str, fhour: int, var: str, level: str, domain: dict) -> str:
@@ -304,6 +628,97 @@ def read_grid_file(data_path: Path, req_lon_min: float):
     return lats, lons, vals
 
 
+def read_grib_unit(data_path: Path) -> str:
+    try:
+        with open(data_path, "rb") as f:
+            gid = eccodes.codes_grib_new_from_file(f)
+            if gid is None:
+                return ""
+            try:
+                u = str(eccodes.codes_get(gid, "units") or "").strip()
+            finally:
+                eccodes.codes_release(gid)
+        return u.replace("**-1", "/s").replace("**-2", "/m2").replace("m s/s", "m/s")
+    except Exception:
+        return ""
+
+
+def infer_display_unit(var: str, gname: str, script_text: str, raw_unit: str = "") -> str:
+    v = var.upper()
+    s = script_text or ""
+    if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP"):
+        return "deg C" if "273.15" in s else "K"
+    if v in ("PRMSL", "MSLET", "PRES"):
+        if re.search(rf"{re.escape(gname)}[^\n]*?/\s*100(?:\.0)?\b", s):
+            return "hPa"
+        return "Pa"
+    if v == "HGT":
+        if re.search(r"HGT_[^\n]*?/\s*10(?:\.0)?\b", s):
+            return "dam"
+        return "gpm"
+    if v in ("UGRD", "VGRD", "GUST"):
+        if "1.94" in s:
+            return "kt"
+        if "3.6" in s:
+            return "km/h"
+        return "m/s"
+    if v == "SPFH" and "1000" in s:
+        return "g/kg"
+    if v == "PRATE" and "3600" in s:
+        return "mm/h"
+    if v == "ABSV" and ("1e5" in s.lower() or "100000" in s):
+        return "1e-5/s"
+    if v in VAR_BASE_UNITS:
+        return VAR_BASE_UNITS[v]
+    return raw_unit or "SI"
+
+
+def build_units_bar_gs(units_map: dict, date_ymd: str, run_hh: str, fhour: int) -> list:
+    grouped = {}
+    has_u = any(k.startswith("UGRD_") for k in units_map)
+    has_v = any(k.startswith("VGRD_") for k in units_map)
+    for gname, unit in units_map.items():
+        if not unit:
+            continue
+        var, lvl = (gname.split("_", 1) + [""])[:2]
+        if var in ("UGRD", "VGRD") and has_u and has_v:
+            var = "WIND"
+        key = (var, unit)
+        grouped.setdefault(key, [])
+        if lvl and lvl not in grouped[key]:
+            grouped[key].append(lvl)
+
+    parts = []
+    for (var, unit), lvls in grouped.items():
+        if len(lvls) == 1:
+            parts.append(f"{var}({lvls[0]}): {unit}")
+        else:
+            parts.append(f"{var}: {unit}")
+
+    unit_str = ", ".join(parts) if parts else "SI"
+    valid_str = f"{date_ymd[:4]}-{date_ymd[4:6]}-{date_ymd[6:8]} {run_hh}Z +{fhour:03d}h UTC"
+    text = f"Units: {unit_str} | {valid_str}".replace("'", "")
+
+    if len(text) <= 78:
+        sx, sy = "0.092", "0.102"
+    elif len(text) <= 96:
+        sx, sy = "0.078", "0.088"
+    else:
+        text = text[:102] + "..."
+        sx, sy = "0.070", "0.080"
+
+    return [
+        "'set rgb 96 241 245 249'",
+        "'set line 96'",
+        "'draw recf 0.15 0.04 9.15 0.34'",
+        "'set line 98 1 2'",
+        "'draw rec 0.15 0.04 9.15 0.34'",
+        "'set string 98 l 4 0'",
+        f"'set strsiz {sx} {sy}'",
+        f"'draw string 0.25 0.19 {text}'",
+    ]
+
+
 def build_compare_runs_dataset(cmp_cfg: dict, base_date_ymd: str, body_gs: str, domain: dict, work_dir: Path):
     t_start = time.perf_counter()
 
@@ -324,8 +739,8 @@ def build_compare_runs_dataset(cmp_cfg: dict, base_date_ymd: str, body_gs: str, 
     base_vars = extract_compare_base_vars(body_gs, runs)
 
     tasks = [(r, h, v, slvl, nlev) for r in runs for h in fhours for (v, slvl, nlev) in base_vars]
-    if len(tasks) > 180:
-        raise ValueError(f"Too many comparison steps ({len(tasks)} files; max 180). Increase step or reduce maxh.")
+    if len(tasks) > 400:
+        raise ValueError(f"Too many comparison steps ({len(tasks)} files; max 400). Increase step or reduce maxh.")
 
     def fetch_one(task):
         run_hh, fhr, var, slvl, nlev = task
@@ -549,23 +964,28 @@ def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int)
     else:
         p_expr = p_gname
 
+    p_unit = infer_display_unit(p_var, p_gname, p_expr)
     pal = palette_commands(primary.get("palette", "auto"))
 
     lines = [
+        "'set parea 0.85 10.35 1.32 7.78'",
         "'set gxout shaded'",
         pal,
         f"'d {p_expr}'",
-        "'run cbarn.gs'",
+        f"'run cbarn.gs {p_unit}'",
     ]
 
     overlay = payload.get("overlay", {})
     mode = overlay.get("mode", "none")
+    overlay_label = ""
     if mode == "contour" and overlay.get("var"):
         o_var = overlay["var"].upper()
         o_gname = grads_var_name(o_var, source_level_from_any(overlay.get("level", "500_mb")))
         o_expr = f"{o_gname} / 100.0" if o_var in ("PRMSL", "MSLET", "PRES") else (
             f"{o_gname} - 273.15" if o_var in ("TMP", "DPT", "TMAX", "TMIN") else o_gname
         )
+        o_unit = infer_display_unit(o_var, o_gname, o_expr)
+        overlay_label = f" + {o_gname} ({o_unit})"
         cint = overlay.get("cint", "")
         lines.append("'set gxout contour'")
         if cint:
@@ -576,8 +996,11 @@ def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int)
         lines.append("'set clab masked'")
         lines.append(f"'d {o_expr}'")
     elif mode == "diff" and overlay.get("var_a") and overlay.get("var_b"):
-        a_name = grads_var_name(overlay["var_a"], source_level_from_any(overlay["level_a"]))
+        a_var = overlay["var_a"].upper()
+        a_name = grads_var_name(a_var, source_level_from_any(overlay["level_a"]))
         b_name = grads_var_name(overlay["var_b"], source_level_from_any(overlay["level_b"]))
+        d_unit = "deg C" if a_var in ("TMP", "DPT", "TMAX", "TMIN") else infer_display_unit(a_var, a_name, "")
+        overlay_label = f" + {a_name}-{b_name} ({d_unit})"
         cint = overlay.get("cint", "2")
         lines.extend([
             "'set gxout contour'",
@@ -589,7 +1012,7 @@ def generate_default_body(payload: dict, date_ymd: str, run_hh: str, fhour: int)
             f"'d {a_name} - {b_name}'",
         ])
 
-    title = payload.get("title") or f"wxmaps.net {date_ymd} {run_hh}Z +{fhour:03d}h | {p_gname}"
+    title = payload.get("title") or f"wxmaps.net {date_ymd} {run_hh}Z +{fhour:03d}h | {p_gname} ({p_unit}){overlay_label}"
     safe_title = title.replace("'", "")
     lines.append(f"'draw title {safe_title}'")
     return "\n".join([ln for ln in lines if ln])
@@ -644,11 +1067,29 @@ def main():
         meta["script_body"] = body_gs
 
         grids = {}
+        units_map = {}
         lats = lons = None
-        cmp_cfg = parse_compare_directive(body_gs) if custom_body else None
+        clim_cfg = parse_climate_directive(body_gs) if custom_body else None
+        cmp_cfg = parse_compare_directive(body_gs) if (custom_body and not clim_cfg) else None
         cmp_header = ""
 
-        if cmp_cfg:
+        if clim_cfg:
+            _, c_bench = build_climate_anomaly_dataset(clim_cfg, domain, work_dir)
+            meta["benchmark"] = c_bench
+            meta["units"] = {"TANOM": "deg C", "TMEAN": "deg C", "TCLIM": "deg C"}
+            cmp_header = (
+                f"t_count = {c_bench['t_count']}\n"
+                f"anom_start = '{c_bench['anom_start']}'\n"
+                f"anom_end = '{c_bench['anom_end']}'\n"
+                f"anom_mean = '{c_bench['anom_mean']}'\n"
+                f"a_lo = {c_bench['a_lo']}\n"
+                f"a_hi = {c_bench['a_hi']}\n"
+                f"tm_lo = {c_bench['tm_lo']}\n"
+                f"tm_hi = {c_bench['tm_hi']}\n"
+                f"dl_sec = {c_bench['dl_sec']}\n"
+                f"dl_mb = {c_bench['dl_mb']}\n\n"
+            )
+        elif cmp_cfg:
             _, cmp_bench = build_compare_runs_dataset(cmp_cfg, date_ymd, body_gs, domain, work_dir)
             meta["benchmark"] = cmp_bench
             cmp_header = (
@@ -660,16 +1101,17 @@ def main():
             )
         else:
             needed = set()
-            primary = payload.get("primary", {})
-            if primary.get("var"):
-                needed.add((primary["var"].upper(), source_level_from_any(primary.get("level", "700_mb"))))
+            if not custom_body:
+                primary = payload.get("primary", {})
+                if primary.get("var"):
+                    needed.add((primary["var"].upper(), source_level_from_any(primary.get("level", "700_mb"))))
 
-            overlay = payload.get("overlay", {})
-            if overlay.get("mode") == "contour" and overlay.get("var"):
-                needed.add((overlay["var"].upper(), source_level_from_any(overlay.get("level", "500_mb"))))
-            elif overlay.get("mode") == "diff" and overlay.get("var_a") and overlay.get("var_b"):
-                needed.add((overlay["var_a"].upper(), source_level_from_any(overlay["level_a"])))
-                needed.add((overlay["var_b"].upper(), source_level_from_any(overlay["level_b"])))
+                overlay = payload.get("overlay", {})
+                if overlay.get("mode") == "contour" and overlay.get("var"):
+                    needed.add((overlay["var"].upper(), source_level_from_any(overlay.get("level", "500_mb"))))
+                elif overlay.get("mode") == "diff" and overlay.get("var_a") and overlay.get("var_b"):
+                    needed.add((overlay["var_a"].upper(), source_level_from_any(overlay["level_a"])))
+                    needed.add((overlay["var_b"].upper(), source_level_from_any(overlay["level_b"])))
 
             needed.update(extract_vars_from_script(body_gs))
             if not needed:
@@ -684,8 +1126,13 @@ def main():
                 if lats is None:
                     lats, lons = la, lo
                 grids[gname] = arr
+                var_code = gname.split("_", 1)[0]
+                units_map[gname] = infer_display_unit(var_code, gname, body_gs, read_grib_unit(gpath))
 
             write_netcdf(work_dir / "data.nc", grids, lats, lons, date_ymd, run_hh, fhour)
+
+        if units_map:
+            meta["units"] = units_map
 
         (work_dir / "cbarn.gs").write_text(CBARN_GS, encoding="utf-8")
 
@@ -706,11 +1153,16 @@ def main():
             "'set grads off'",
             "'set grid on 3 15'",
         ])
+
+        has_custom_bar = bool(cmp_cfg or clim_cfg or ("draw recf 0.15 0.04" in body_gs))
+        units_bar_lines = [] if has_custom_bar else build_units_bar_gs(units_map, date_ymd, run_hh, fhour)
+
         footer = "\n".join([
             "'set vpage off'",
             "'set font 0'",
             "'set rgb 97 255 255 255'",
             "'set rgb 98 15 42 71'",
+            *units_bar_lines,
             "'set line 97'",
             "'draw recf 9.25 0.04 10.95 0.34'",
             "'set line 98 1 3'",
@@ -741,7 +1193,7 @@ def main():
 
         png_src = work_dir / "plot.png"
         if not png_src.exists() or png_src.stat().st_size < 1000:
-            raise RuntimeError("Plot could not be generated. Please verify your script syntax.")
+            raise RuntimeError(f"Plot could not be generated. GrADS log: {meta['grads_log'][-500:]}")
 
         shutil.copy2(png_src, out_dir / f"{job_id}.png")
 
