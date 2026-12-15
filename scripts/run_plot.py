@@ -180,7 +180,19 @@ def extract_vars_from_script(script: str):
         lvl_src = source_level_from_any(match.group(2))
         found.add((var_name, lvl_src))
     return found
-
+def extract_domain_from_script(script: str, default_domain: dict) -> dict:
+    d = dict(default_domain)
+    m_lat = re.search(r"['\"]?\s*set\s+lat\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)", script, re.IGNORECASE)
+    m_lon = re.search(r"['\"]?\s*set\s+lon\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)", script, re.IGNORECASE)
+    if m_lat:
+        a, b = float(m_lat.group(1)), float(m_lat.group(2))
+        if a < b:
+            d["lat_min"], d["lat_max"] = max(-90.0, a), min(90.0, b)
+    if m_lon:
+        a, b = float(m_lon.group(1)), float(m_lon.group(2))
+        if a < b:
+            d["lon_min"], d["lon_max"] = max(-180.0, a), min(360.0, b)
+    return d
 
 def build_data_url(date_ymd: str, run_hh: str, fhour: int, var: str, level: str, domain: dict) -> str:
     fstr = f"{fhour:03d}"
