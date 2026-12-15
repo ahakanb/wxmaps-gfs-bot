@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -161,8 +162,8 @@ def normalize_hour(hour_val) -> int:
 
 
 def sanitize_user_script(script: str) -> str:
-    if len(script) > 8000:
-        raise ValueError("Custom script is too long (max 8000 chars).")
+    if len(script) > 12000:
+        raise ValueError("Custom script is too long (max 12000 chars).")
     for idx, line in enumerate(script.splitlines(), start=1):
         for pat in FORBIDDEN_PATTERNS:
             if re.search(pat, line, re.IGNORECASE):
@@ -180,6 +181,8 @@ def extract_vars_from_script(script: str):
         lvl_src = source_level_from_any(match.group(2))
         found.add((var_name, lvl_src))
     return found
+
+
 def extract_domain_from_script(script: str, default_domain: dict) -> dict:
     d = dict(default_domain)
     m_lat = re.search(r"['\"]?\s*set\s+lat\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)", script, re.IGNORECASE)
@@ -193,6 +196,44 @@ def extract_domain_from_script(script: str, default_domain: dict) -> dict:
         if a < b:
             d["lon_min"], d["lon_max"] = max(-180.0, a), min(360.0, b)
     return d
+
+
+def parse_compare_directive(script: str):
+    m = re.search(r"^\s*\*\s*@COMPARE_RUNS\b(.*)$", script, re.IGNORECASE | re.MULTILINE)
+    if not m:
+        return None
+    opts = dict(re.findall(r"(\w+)=([^\s]+)", m.group(1)))
+    valid_cycles = {"00", "06", "12", "18"}
+    runs = []
+    for r in opts.get("runs", "00,06,12,18").split(","):
+        rc = r.strip().zfill(2)
+        if rc in valid_cycles and rc not in runs:
+            runs.append(rc)
+    if not runs:
+        runs = ["00", "06", "12", "18"]
+    step = max(3, min(24, int(opts.get("step", "6"))))
+    maxh = max(6, min(384, int(opts.get("maxh", "240"))))
+    date_mode = opts.get("date", "yesterday").lower()
+    return {"runs": runs, "step": step, "maxh": maxh, "date_mode": date_mode}
+
+
+def extract_compare_base_vars(script: str, runs: list):
+    run_pat = "|".join(re.escape(r) for r in runs)
+    pattern = rf"\b([A-Z][A-Z0-9]{{1,8}})_([0-9]+mb|{SHORT_LEVEL_REGEX})_({run_pat})\b"
+    found = set()
+    for m in re.finditer(pattern, script):
+        var_name = m.group(1)
+        if var_name.startswith("V") and len(var_name) > 1 and var_name[1].isdigit():
+            var_name = var_name[1:]
+        short_lvl = m.group(2)
+        nomads_lev = source_level_from_any(short_lvl)
+        found.add((var_name, short_lvl, nomads_lev))
+    if not found:
+        found.add(("TMP", "2m", "2_m_above_ground"))
+    if len(found) > 2:
+        raise ValueError("Multi-run comparison supports at most 2 variables at a time.")
+    return sorted(found)
+
 
 def build_data_url(date_ymd: str, run_hh: str, fhour: int, var: str, level: str, domain: dict) -> str:
     fstr = f"{fhour:03d}"
@@ -261,6 +302,143 @@ def read_grid_file(data_path: Path, req_lon_min: float):
         lons = np.linspace(lon1, lon2, ni, dtype=np.float32)
 
     return lats, lons, vals
+
+
+def build_compare_runs_dataset(cmp_cfg: dict, base_date_ymd: str, body_gs: str, domain: dict, work_dir: Path):
+    t_start = time.perf_counter()
+
+    if (domain["lat_max"] - domain["lat_min"]) > 10.0 or (domain["lon_max"] - domain["lon_min"]) > 10.0:
+        raise ValueError("Multi-run comparison domain must be at most 10 x 10 degrees (e.g. around a single city).")
+
+    if cmp_cfg["date_mode"] == "yesterday":
+        target_ymd = (datetime.now(timezone.utc).date() - timedelta(days=1)).strftime("%Y%m%d")
+    elif re.fullmatch(r"\d{8}", cmp_cfg["date_mode"]):
+        target_ymd = cmp_cfg["date_mode"]
+    else:
+        target_ymd = base_date_ymd
+
+    runs = cmp_cfg["runs"]
+    step = cmp_cfg["step"]
+    maxh = cmp_cfg["maxh"]
+    fhours = list(range(0, maxh + 1, step))
+    base_vars = extract_compare_base_vars(body_gs, runs)
+
+    tasks = [(r, h, v, slvl, nlev) for r in runs for h in fhours for (v, slvl, nlev) in base_vars]
+    if len(tasks) > 180:
+        raise ValueError(f"Too many comparison steps ({len(tasks)} files; max 180). Increase step or reduce maxh.")
+
+    def fetch_one(task):
+        run_hh, fhr, var, slvl, nlev = task
+        run_dt = datetime.strptime(f"{target_ymd}{run_hh}", "%Y%m%d%H").replace(tzinfo=timezone.utc)
+        valid_dt = run_dt + timedelta(hours=fhr)
+        url = build_data_url(target_ymd, run_hh, fhr, var, nlev, domain)
+        req = urllib.request.Request(url, headers={"User-Agent": "wxmaps.net/1.0"})
+
+        raw = None
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=40) as resp:
+                    data = resp.read()
+                if len(data) >= 100 and data.startswith(b"GRIB"):
+                    raw = data
+                    break
+                break
+            except urllib.error.HTTPError as e:
+                if e.code in (429, 500, 502, 503, 504):
+                    time.sleep(1.2 * (attempt + 1))
+                    continue
+                break
+            except (urllib.error.URLError, TimeoutError, OSError):
+                time.sleep(1.2 * (attempt + 1))
+
+        if raw is None:
+            return {"ok": False, "bytes": 0}
+
+        tmp_path = work_dir / f"cmp_{var}_{slvl}_{run_hh}_f{fhr:03d}.grib2"
+        tmp_path.write_bytes(raw)
+        try:
+            la, lo, arr = read_grid_file(tmp_path, domain["lon_min"])
+        finally:
+            if tmp_path.exists():
+                tmp_path.unlink()
+
+        return {
+            "ok": True,
+            "run": run_hh,
+            "key": f"{grads_var_name(var, nlev)}_{run_hh}",
+            "valid_dt": valid_dt,
+            "lats": la,
+            "lons": lo,
+            "arr": arr,
+            "bytes": len(raw),
+        }
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        results = list(ex.map(fetch_one, tasks))
+
+    ok_res = [r for r in results if r.get("ok")]
+    if not ok_res:
+        raise RuntimeError(f"No GFS files downloaded for {target_ymd} runs {runs}.")
+
+    min_t = min(r["valid_dt"] for r in ok_res)
+    max_t = max(r["valid_dt"] for r in ok_res)
+    total_steps = int((max_t - min_t).total_seconds() // (step * 3600)) + 1
+    time_axis = [min_t + timedelta(hours=i * step) for i in range(total_steps)]
+    time_index = {t: i for i, t in enumerate(time_axis)}
+
+    lats = ok_res[0]["lats"]
+    lons = ok_res[0]["lons"]
+    nj, ni = len(lats), len(lons)
+
+    out_nc = work_dir / "data.nc"
+    with Dataset(out_nc, "w", format="NETCDF3_CLASSIC") as ds:
+        ds.createDimension("time", len(time_axis))
+        ds.createDimension("lat", nj)
+        ds.createDimension("lon", ni)
+
+        v_time = ds.createVariable("time", "f8", ("time",))
+        v_time.units = f"hours since {min_t.strftime('%Y-%m-%d %H:%M:%S')}"
+        v_time.calendar = "standard"
+        v_time[:] = [(t - min_t).total_seconds() / 3600.0 for t in time_axis]
+
+        v_lat = ds.createVariable("lat", "f4", ("lat",))
+        v_lat.units = "degrees_north"
+        v_lat.axis = "Y"
+        v_lat[:] = lats
+
+        v_lon = ds.createVariable("lon", "f4", ("lon",))
+        v_lon.units = "degrees_east"
+        v_lon.axis = "X"
+        v_lon[:] = lons
+
+        for v, _, nlev in base_vars:
+            base_gname = grads_var_name(v, nlev)
+            for r_hh in runs:
+                vname = f"{base_gname}_{r_hh}"
+                cube = np.full((len(time_axis), nj, ni), -9999.0, dtype=np.float32)
+                for rec in ok_res:
+                    if rec["key"] != vname:
+                        continue
+                    ti = time_index.get(rec["valid_dt"])
+                    if ti is not None and rec["arr"].shape == (nj, ni):
+                        cube[ti] = rec["arr"]
+                nv = ds.createVariable(vname, "f4", ("time", "lat", "lon"), fill_value=-9999.0)
+                nv.missing_value = np.float32(-9999.0)
+                nv[:] = cube
+
+    dl_sec = round(time.perf_counter() - t_start, 2)
+    dl_mb = round(sum(r["bytes"] for r in results) / (1024 * 1024), 2)
+    bench = {
+        "cmp_date": f"{target_ymd[:4]}-{target_ymd[4:6]}-{target_ymd[6:8]}",
+        "t_count": len(time_axis),
+        "dl_sec": dl_sec,
+        "dl_mb": dl_mb,
+        "dl_files": len(ok_res),
+        "dl_requested": len(tasks),
+        "step_hours": step,
+        "max_hour": maxh,
+    }
+    return out_nc, bench
 
 
 def write_netcdf(nc_path: Path, grids: dict, lats: np.ndarray, lons: np.ndarray, date_ymd: str, run_hh: str, fhour: int):
@@ -430,12 +608,12 @@ def main():
 
     date_ymd, run_hh = resolve_latest_run(payload.get("date", "auto"), payload.get("run", "00"))
     fhour = normalize_hour(payload.get("hour", 24))
-    domain = payload.get("domain", {"lat_min": 20, "lat_max": 50, "lon_min": 15, "lon_max": 50})
+    domain = payload.get("domain", {"lat_min": -90, "lat_max": 90, "lon_min": -180, "lon_max": 180})
     domain = {
-        "lat_min": max(-90.0, min(90.0, float(domain.get("lat_min", 20)))),
-        "lat_max": max(-90.0, min(90.0, float(domain.get("lat_max", 50)))),
-        "lon_min": max(-180.0, min(360.0, float(domain.get("lon_min", 15)))),
-        "lon_max": max(-180.0, min(360.0, float(domain.get("lon_max", 50)))),
+        "lat_min": max(-90.0, min(90.0, float(domain.get("lat_min", -90)))),
+        "lat_max": max(-90.0, min(90.0, float(domain.get("lat_max", 90)))),
+        "lon_min": max(-180.0, min(360.0, float(domain.get("lon_min", -180)))),
+        "lon_max": max(-180.0, min(360.0, float(domain.get("lon_max", 180)))),
     }
 
     meta = {
@@ -465,35 +643,50 @@ def main():
             body_gs = generate_default_body(payload, date_ymd, run_hh, fhour)
         meta["script_body"] = body_gs
 
-        needed = set()
-        primary = payload.get("primary", {})
-        if primary.get("var"):
-            needed.add((primary["var"].upper(), source_level_from_any(primary.get("level", "700_mb"))))
-
-        overlay = payload.get("overlay", {})
-        if overlay.get("mode") == "contour" and overlay.get("var"):
-            needed.add((overlay["var"].upper(), source_level_from_any(overlay.get("level", "500_mb"))))
-        elif overlay.get("mode") == "diff" and overlay.get("var_a") and overlay.get("var_b"):
-            needed.add((overlay["var_a"].upper(), source_level_from_any(overlay["level_a"])))
-            needed.add((overlay["var_b"].upper(), source_level_from_any(overlay["level_b"])))
-
-        needed.update(extract_vars_from_script(body_gs))
-        if not needed:
-            raise ValueError("No dataset variables specified.")
-
-        tasks = [(date_ymd, run_hh, fhour, v, l, domain, work_dir) for (v, l) in sorted(needed)]
-        with ThreadPoolExecutor(max_workers=4) as ex:
-            downloaded = list(ex.map(download_field, tasks))
-
         grids = {}
         lats = lons = None
-        for gname, gpath in downloaded:
-            la, lo, arr = read_grid_file(gpath, domain["lon_min"])
-            if lats is None:
-                lats, lons = la, lo
-            grids[gname] = arr
+        cmp_cfg = parse_compare_directive(body_gs) if custom_body else None
+        cmp_header = ""
 
-        write_netcdf(work_dir / "data.nc", grids, lats, lons, date_ymd, run_hh, fhour)
+        if cmp_cfg:
+            _, cmp_bench = build_compare_runs_dataset(cmp_cfg, date_ymd, body_gs, domain, work_dir)
+            meta["benchmark"] = cmp_bench
+            cmp_header = (
+                f"t_count = {cmp_bench['t_count']}\n"
+                f"dl_sec = {cmp_bench['dl_sec']}\n"
+                f"dl_mb = {cmp_bench['dl_mb']}\n"
+                f"dl_files = {cmp_bench['dl_files']}\n"
+                f"cmp_date = '{cmp_bench['cmp_date']}'\n\n"
+            )
+        else:
+            needed = set()
+            primary = payload.get("primary", {})
+            if primary.get("var"):
+                needed.add((primary["var"].upper(), source_level_from_any(primary.get("level", "700_mb"))))
+
+            overlay = payload.get("overlay", {})
+            if overlay.get("mode") == "contour" and overlay.get("var"):
+                needed.add((overlay["var"].upper(), source_level_from_any(overlay.get("level", "500_mb"))))
+            elif overlay.get("mode") == "diff" and overlay.get("var_a") and overlay.get("var_b"):
+                needed.add((overlay["var_a"].upper(), source_level_from_any(overlay["level_a"])))
+                needed.add((overlay["var_b"].upper(), source_level_from_any(overlay["level_b"])))
+
+            needed.update(extract_vars_from_script(body_gs))
+            if not needed:
+                raise ValueError("No dataset variables specified.")
+
+            tasks = [(date_ymd, run_hh, fhour, v, l, domain, work_dir) for (v, l) in sorted(needed)]
+            with ThreadPoolExecutor(max_workers=4) as ex:
+                downloaded = list(ex.map(download_field, tasks))
+
+            for gname, gpath in downloaded:
+                la, lo, arr = read_grid_file(gpath, domain["lon_min"])
+                if lats is None:
+                    lats, lons = la, lo
+                grids[gname] = arr
+
+            write_netcdf(work_dir / "data.nc", grids, lats, lons, date_ymd, run_hh, fhour)
+
         (work_dir / "cbarn.gs").write_text(CBARN_GS, encoding="utf-8")
 
         header = "\n".join([
@@ -528,7 +721,7 @@ def main():
             "'gxprint plot.png x1200 y850 white'",
             "'quit'",
         ])
-        (work_dir / "plot.gs").write_text(f"{header}\n\n{body_gs}\n\n{footer}\n", encoding="utf-8")
+        (work_dir / "plot.gs").write_text(f"{header}\n\n{cmp_header}{body_gs}\n\n{footer}\n", encoding="utf-8")
 
         safe_env = {
             "PATH": "/usr/local/bin:/usr/bin:/bin",
@@ -553,7 +746,7 @@ def main():
         shutil.copy2(png_src, out_dir / f"{job_id}.png")
 
         pt = payload.get("point")
-        if pt and pt.get("lat") is not None and pt.get("lon") is not None:
+        if pt and pt.get("lat") is not None and pt.get("lon") is not None and grids and lats is not None:
             plat, plon = float(pt["lat"]), float(pt["lon"])
             ilat = int(np.argmin(np.abs(lats - plat)))
             ilon = int(np.argmin(np.abs(lons - plon)))
