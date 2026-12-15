@@ -1,0 +1,25 @@
+{
+  "id": "wxm_1bd1f83407c3",
+  "status": "ok",
+  "title": "wxmaps.net 20261215 12Z +024h",
+  "date": "20261215",
+  "run": "12",
+  "hour": 24,
+  "domain": {
+    "lat_min": 35.0,
+    "lat_max": 65.0,
+    "lon_min": -15.0,
+    "lon_max": 45.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-15T18:54:50Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "* @GIF start=0 end=120 step=6 fps=3\n'set lat 35 65'\n'set lon -15 45'\n'set gxout shaded'\n'd TMP_850mb - 273.15'\n'run cbarn.gs deg C'\n'draw title Europe 850 hPa Temp (C) | +'fhr'h'",
+  "error": "",
+  "units": {
+    "TMP_850mb": "deg C"
+  },
+  "image": "output/wxm_1bd1f83407c3.png"
+}
