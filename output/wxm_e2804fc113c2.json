@@ -1,0 +1,21 @@
+{
+  "id": "wxm_e2804fc113c2",
+  "status": "error",
+  "title": "wxmaps.net 20261214 12Z +384h",
+  "date": "20261214",
+  "run": "12",
+  "hour": 384,
+  "domain": {
+    "lat_min": 20.0,
+    "lat_max": 50.0,
+    "lon_min": 15.0,
+    "lon_max": 50.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-15T03:00:13Z",
+  "point": null,
+  "grads_log": "",
+  "script_body": "'set gxout shaded'\n'set rgb 41 255 255 255'\n'set rgb 42 190 240 255'\n'set rgb 43 100 190 255'\n'set rgb 44  40 120 235'\n'set rgb 45  40 190  80'\n'set rgb 46 250 220  40'\n'set rgb 47 245 120  20'\n'set rgb 48 200  20  40'\n'set rgb 49 150  20 180'\n'set clevs 0.5 2 5 10 20 35 50 75'\n'set ccols 41 42 43 44 45 46 47 48 49'\n'd APCP_sfc'\n'run cbarn.gs'\n'set gxout contour'\n'set cint 2'\n'set rgb 80 125 25 25'\n'set ccolor 80'\n'set cthick 4'\n'set clab masked'\n'd APCP_sfc - TCDC_lcld'\n'draw title wxmaps.net 20261214 12Z +384h | APCP_sfc'",
+  "error": "Requested field is not available in this run: TCDC at lcld (20261214 12Z +384h)."
+}
