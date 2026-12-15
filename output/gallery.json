@@ -1,5 +1,16 @@
 [
   {
+    "id": "wxm_68fedc2fb2cc",
+    "title": "wxmaps.net 20261215 00Z +024h",
+    "date": "20261215",
+    "run": "00",
+    "hour": 24,
+    "image": "output/wxm_68fedc2fb2cc.png",
+    "json": "output/wxm_68fedc2fb2cc.json",
+    "custom_script": true,
+    "created_at": "2026-12-15T04:25:28Z"
+  },
+  {
     "id": "wxm_6ff9d28d34a2",
     "title": "wxmaps.net 20261214 18Z +024h",
     "date": "20261214",
