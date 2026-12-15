@@ -1,0 +1,22 @@
+{
+  "id": "wxm_98aeef39210d",
+  "status": "ok",
+  "title": "wxmaps.net 20261215 12Z +048h",
+  "date": "20261215",
+  "run": "12",
+  "hour": 48,
+  "domain": {
+    "lat_min": 20.0,
+    "lat_max": 40.0,
+    "lon_min": 40.0,
+    "lon_max": 60.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-15T16:55:25Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nSET error:  Missing or invalid arguments for CINT option\nGX Package Terminated",
+  "script_body": "'set gxout shaded'\n'set rgb 31  20  40 180'\n'set rgb 32  60 130 230'\n'set rgb 33 150 205 255'\n'set rgb 34 245 245 245'\n'set rgb 35 255 210 130'\n'set rgb 36 240 120  40'\n'set rgb 37 180  20  20'\n'set clevs -1.5 -0.8 -0.2 0.2 0.8 1.5'\n'set ccols 31 32 33 34 35 36 37'\n'd VVEL_700mb'\n'run cbarn.gs'\n'set gxout contour'\n'set cint '\n'set rgb 80 125 25 25'\n'set ccolor 80'\n'set cthick 4'\n'set clab masked'\n'd TMP_1000mb - APCP_sfc'\n'draw title wxmaps.net 20261215 12Z +048h'",
+  "error": "",
+  "image": "output/wxm_98aeef39210d.png"
+}
