@@ -1,0 +1,25 @@
+{
+  "id": "wxm_21f4654d0357",
+  "status": "ok",
+  "title": "wxmaps.net 20261217 00Z +024h",
+  "date": "20261217",
+  "run": "00",
+  "hour": 24,
+  "domain": {
+    "lat_min": -36.0,
+    "lat_max": 38.0,
+    "lon_min": -20.0,
+    "lon_max": 52.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-17T04:36:57Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set gxout shaded'\n'set rgb 41 255 255 255'\n'set rgb 42 190 240 255'\n'set rgb 43 100 190 255'\n'set rgb 44  40 120 235'\n'set rgb 45  40 190  80'\n'set rgb 46 250 220  40'\n'set rgb 47 245 120  20'\n'set rgb 48 200  20  40'\n'set rgb 49 150  20 180'\n'set clevs 0.5 2 5 10 20 35 50 75'\n'set ccols 41 42 43 44 45 46 47 48 49'\n'd APCP_sfc'\n'run cbarn.gs mm'\n'draw title wxmaps.net 20261217 00Z +024h | APCP_sfc (mm)'",
+  "error": "",
+  "units": {
+    "APCP_sfc": "mm"
+  },
+  "image": "output/wxm_21f4654d0357.png"
+}
