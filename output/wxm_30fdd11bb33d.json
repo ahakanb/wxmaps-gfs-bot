@@ -1,0 +1,40 @@
+{
+  "id": "wxm_30fdd11bb33d",
+  "status": "error",
+  "title": "wxmaps.net 20261216 06Z +006h",
+  "date": "20261216",
+  "run": "06",
+  "hour": 6,
+  "domain": {
+    "lat_min": 39.0,
+    "lat_max": 47.0,
+    "lon_min": 26.0,
+    "lon_max": 43.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-17T13:07:29Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nUnable to locate ENDIF statement for the IF statement at line 146\n  In file plot.gs\n[EOF]\nGX Package Terminated",
+  "script_body": "'set lat 39 47'\n'set lon 26 43'\n\n* TMP_sfc HGT_sfc TMP_2m TMP_850mb TMP_700mb\n* UGRD_850mb VGRD_850mb UGRD_700mb VGRD_700mb UGRD_10m VGRD_10m\n* RH_850mb RH_700mb HGT_500mb PRMSL_msl REFC_eatm APCP_sfc\n\n'set t 1'\n'q time'\nvt = subwrd(result, 3)\n\n'define sst_sea = maskout(TMP_sfc - 273.15, 0.8 - HGT_sfc)'\n'define dt_s850 = maskout(TMP_sfc - TMP_850mb, 0.8 - HGT_sfc)'\n'define t850c = TMP_850mb - 273.15'\n'define t2mc = TMP_2m - 273.15'\n'define rh_mid = 0.5 * (RH_850mb + RH_700mb)'\n'define u85kt = UGRD_850mb * 1.94384'\n'define v85kt = VGRD_850mb * 1.94384'\n'define dcross = abs(UGRD_850mb*VGRD_700mb - VGRD_850mb*UGRD_700mb)'\n'define ddot = UGRD_850mb*UGRD_700mb + VGRD_850mb*VGRD_700mb + 0.0001'\n'define dshr = atan2(dcross, ddot) * 57.29578'\n\n* === AUTOMATED SCAN OF 5 BLACK SEA COASTAL SES CORRIDORS ===\nslat.1 = 41.20 ; slon.1 = 29.10 ; snam.1 = 'Istanbul'\nslat.2 = 41.45 ; slon.2 = 31.80 ; snam.2 = 'Zonguldak'\nslat.3 = 42.03 ; slon.3 = 35.15 ; snam.3 = 'Sinop'\nslat.4 = 41.30 ; slon.4 = 36.33 ; snam.4 = 'Samsun'\nslat.5 = 41.05 ; slon.5 = 40.15 ; snam.5 = 'Trabzon-Rize'\n\nbest_s = 5 ; best_rank = -999\ns = 1\nwhile (s <= 5)\n  'set lat 'slat.s ; 'set lon 'slon.s\n\n  'd TMP_850mb - 273.15'\n  ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n  v = subwrd(ln, 4) ; if (valnum(v) = 0) ; v = 0 ; endif\n  st85.s = v\n\n  'd TMP_700mb - 273.15'\n  ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n  v = subwrd(ln, 4) ; if (valnum(v) = 0) ; v = -10 ; endif\n  st70.s = v\n\n  'd TMP_2m - 273.15'\n  ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n  v = subwrd(ln, 4) ; if (valnum(v) = 0) ; v = 5 ; endif\n  st2m.s = v\n\n  'd rh_mid'\n  ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n  v = subwrd(ln, 4) ; if (valnum(v) = 0) ; v = 50 ; endif\n  srh.s = v\n\n  'd APCP_sfc'\n  ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n  v = subwrd(ln, 4) ; if (valnum(v) = 0) ; v = 0 ; endif\n  sap.s = v\n\n  'd UGRD_850mb'\n  ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n  u85 = subwrd(ln, 4) ; if (valnum(u85) = 0) ; u85 = 0 ; endif\n\n  'd VGRD_850mb'\n  ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n  v85 = subwrd(ln, 4) ; if (valnum(v85) = 0) ; v85 = 0 ; endif\n\n  'd UGRD_700mb'\n  ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n  u70 = subwrd(ln, 4) ; if (valnum(u70) = 0) ; u70 = 0 ; endif\n\n  'd VGRD_700mb'\n  ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n  v70 = subwrd(ln, 4) ; if (valnum(v70) = 0) ; v70 = 0 ; endif\n\n  sp85 = math_sqrt(u85*u85 + v85*v85)\n  sp70 = math_sqrt(u70*u70 + v70*v70)\n  if (sp85 > 0.5 & sp70 > 0.5)\n    crs = u85*v70 - v85*u70 ; if (crs < 0) ; crs = -1.0 * crs ; endif\n    dot = u85*u70 + v85*v70\n    sshr.s = math_atan2(crs, dot) * 57.29578\n  else\n    sshr.s = 90.0\n  endif\n\n  * Real Upwind Over-Sea Fetch Trace (25 km steps across HGT_sfc < 1m)\n  lx = slon.s ; ly = slat.s + 0.25\n  fkm = 0 ; sst_s = 0 ; sst_n = 0 ; spd_s = 0 ; step = 1 ; active = 1\n  while (step <= 30 & active = 1)\n    if (ly < 40.9 | ly > 46.7 | lx < 27.6 | lx > 41.8)\n      active = 0\n    else\n      'set lat 'ly ; 'set lon 'lx\n      'd HGT_sfc'\n      ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n      hg = subwrd(ln, 4) ; if (valnum(hg) = 0) ; hg = 100 ; endif\n      if (hg > 1.2)\n        active = 0\n      else\n        'd TMP_sfc - 273.15'\n        ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n        ts = subwrd(ln, 4) ; if (valnum(ts) = 0) ; ts = 10 ; endif\n        'd UGRD_850mb'\n        ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n        uu = subwrd(ln, 4) ; if (valnum(uu) = 0) ; uu = 0 ; endif\n        'd VGRD_850mb'\n        ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2) ; endif\n        vv = subwrd(ln, 4) ; if (valnum(vv) = 0) ; vv = 0 ; endif\n        sp = math_sqrt(uu*uu + vv*vv)\n        sst_s = sst_s + ts ; sst_n = sst_n + 1 ; spd_s = spd_s + sp\n        if (step > 1) ; fkm = fkm + 25.0 ; endif\n        if (sp < 1.0)\n          active = 0\n        else\n          dlat = (-vv / sp) * (25.0 / 111.19)\n          dlon = (-uu / sp) * (25.0 / (111.19 * math_cos(ly * 0.0174533)))\n          lx = lx + dlon ; ly = ly + dlat\n        endif\n      endif\n    endif\n    step = step + 1\n  endwhile\n\n  if (sst_n > 0)\n    ssst.s = sst_s / sst_n\n    sspd.s = spd_s / sst_n\n  else\n    'set lat 42.6' ; 'set lon 'slon.s\n    'd TMP_sfc - 273.15'\n    ln = sublin(result, 1) ; if (subwrd(ln, 1) != 'Result') ; ln = sublin(result, 2",
+  "error": "Plot could not be generated. GrADS log: .2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nUnable to locate ENDIF statement for the IF statement at line 146\n  In file plot.gs\n[EOF]\nGX Package Terminated",
+  "units": {
+    "APCP_sfc": "mm",
+    "HGT_500mb": "gpm",
+    "HGT_sfc": "gpm",
+    "PRMSL_msl": "Pa",
+    "REFC_eatm": "dBZ",
+    "RH_700mb": "%",
+    "RH_850mb": "%",
+    "TMP_2m": "deg C",
+    "TMP_700mb": "deg C",
+    "TMP_850mb": "deg C",
+    "TMP_sfc": "deg C",
+    "UGRD_10m": "kt",
+    "UGRD_700mb": "kt",
+    "UGRD_850mb": "kt",
+    "VGRD_10m": "kt",
+    "VGRD_700mb": "kt",
+    "VGRD_850mb": "kt"
+  }
+}
