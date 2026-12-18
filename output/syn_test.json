@@ -1,0 +1,10 @@
+{
+  "id": "syn_test",
+  "status": "error",
+  "card": 1,
+  "region": "euro",
+  "date": "20261218",
+  "run": "06",
+  "hour": 24,
+  "error": "GrADS hatasi: e\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nUnmatched parens on function call\nError occurred processing function arguments\n  Error occurred on line 58\n  In file plot.gs\n[EOF]\nGX Package Terminated \n"
+}
