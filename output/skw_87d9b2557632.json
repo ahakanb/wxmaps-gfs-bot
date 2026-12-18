@@ -1,0 +1,23 @@
+{
+  "id": "skw_87d9b2557632",
+  "status": "ok",
+  "type": "skewt",
+  "title": "Skew-T Sounding \u2014 Munich, Germany | 20261218 12Z +000h",
+  "location": "Munich, Germany",
+  "lat": 48.14,
+  "lon": 11.58,
+  "date": "20261218",
+  "run": "12",
+  "hour": 0,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-18T19:37:45Z",
+  "error": "",
+  "image": "output/skw_87d9b2557632.png",
+  "summary": {
+    "SBCAPE": "0 J/kg",
+    "MLCAPE": "0 J/kg",
+    "LCL": "888 hPa",
+    "PWAT": "12.9 mm"
+  }
+}
