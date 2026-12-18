@@ -21,13 +21,21 @@ for jf in OUT_DIR.glob("*.json"):
 
     entry_type = data.get("type")
     if not entry_type:
-        entry_type = "synoptic" if str(job_id).startswith("syn_") else "standard"
+        if str(job_id).startswith("syn_"):
+            entry_type = "synoptic"
+        elif str(job_id).startswith("skw_"):
+            entry_type = "skewt"
+        else:
+            entry_type = "standard"
 
     entries.append({
         "id": job_id,
         "type": entry_type,
         "card": data.get("card"),
         "region": data.get("region", ""),
+        "location": data.get("location", ""),
+        "lat": data.get("lat"),
+        "lon": data.get("lon"),
         "title": data.get("title", job_id),
         "date": data.get("date", ""),
         "run": data.get("run", ""),
