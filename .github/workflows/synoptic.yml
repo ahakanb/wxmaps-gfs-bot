@@ -1,0 +1,63 @@
+name: Run Synoptic Card
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Job ID"
+        required: true
+        default: "syn_test"
+      card:
+        description: "Card (1-8)"
+        required: true
+        default: "1"
+      region:
+        description: "Region (euro, na, sa, af, aus)"
+        required: true
+        default: "euro"
+      date:
+        description: "Date YYYYMMDD or auto"
+        required: true
+        default: "auto"
+      run:
+        description: "Run (00, 06, 12, 18)"
+        required: true
+        default: "00"
+      hour:
+        description: "Forecast hour (0-384)"
+        required: true
+        default: "24"
+
+permissions:
+  contents: write
+
+jobs:
+  synoptic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: GrADS ve Python paketlerini kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y grads libeccodes-dev
+          pip install eccodes netCDF4 numpy
+
+      - name: Sinoptik haritayi ciz
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          CARD: ${{ inputs.card }}
+          REGION: ${{ inputs.region }}
+          DATE: ${{ inputs.date }}
+          RUN: ${{ inputs.run }}
+          HOUR: ${{ inputs.hour }}
+        run: python3 scripts/run_synoptic.py
+
+      - name: Ciktiyi kaydet
+        run: |
+          git config user.name "wxmaps-bot"
+          git config user.email "bot@wxmaps.net"
+          git add output/
+          git commit -m "Synoptic ${{ inputs.job_id }}" || exit 0
+          git pull --rebase
+          git push
