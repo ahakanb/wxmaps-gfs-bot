@@ -3,7 +3,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import time
 import urllib.error
 import urllib.parse
@@ -15,9 +14,6 @@ from pathlib import Path
 import eccodes
 import numpy as np
 from netCDF4 import Dataset, num2date
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from synoptic_presets import expand_synoptic_directive
 
 DATA_SOURCE_BASE = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
 CPC_DODSC_BASE = "https://psl.noaa.gov/thredds/dodsC/Datasets/cpc_global_temp"
@@ -569,4 +565,5 @@ def build_data_url(date_ymd: str, run_hh: str, fhour: int, var: str, level: str,
         ("file", f"gfs.t{run_hh}z.pgrb2.0p25.f{fstr}"),
         (f"var_{var}", "on"),
         (f"lev_{level}", "on"),
-        ("subr
+        ("subregion", ""),
+        ("leftlon", str(domain["lon_min
