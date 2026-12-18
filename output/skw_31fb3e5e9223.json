@@ -1,0 +1,23 @@
+{
+  "id": "skw_31fb3e5e9223",
+  "status": "ok",
+  "type": "skewt",
+  "title": "Skew-T Sounding \u2014 Antalya, Antalya, Republic of T\u00fcrkiye | 20261218 12Z +024h",
+  "location": "Antalya, Antalya, Republic of T\u00fcrkiye",
+  "lat": 36.91,
+  "lon": 30.7,
+  "date": "20261218",
+  "run": "12",
+  "hour": 24,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-18T19:46:04Z",
+  "error": "",
+  "image": "output/skw_31fb3e5e9223.png",
+  "summary": {
+    "SBCAPE": "0 J/kg",
+    "MLCAPE": "0 J/kg",
+    "LCL": "883 hPa",
+    "PWAT": "14.9 mm"
+  }
+}
