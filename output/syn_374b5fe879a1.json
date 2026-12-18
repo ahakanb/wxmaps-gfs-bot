@@ -1,0 +1,16 @@
+{
+  "id": "syn_374b5fe879a1",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "SLP & 1000-500mb Thickness (Europe) | 20261209 00Z +020h",
+  "card": 2,
+  "region": "euro",
+  "date": "20261209",
+  "run": "00",
+  "hour": 20,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-18T19:48:02Z",
+  "error": "",
+  "image": "output/syn_374b5fe879a1.png"
+}
