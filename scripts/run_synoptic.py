@@ -917,7 +917,7 @@ def build_card_netcdf(ymd: str, hr: str, fhr: int, card: int, valid_dt: datetime
     cloud_data = {}
 
     if card == 7:
-        if fhr >= 6:
+        if fhr >= 1:
             try:
                 def _dl_cld(item):
                     cname, cpat = item
@@ -1040,18 +1040,23 @@ def main():
 
     if card not in CARD_FIELDS or reg_key not in REGIONS:
         raise ValueError(f"Gecersiz kart ({card}) veya bolge ({reg_key})")
-    if card == 3 and fhr < 24:
-        fhr = 24
-    if fhr > 120:
+    if card == 3:
+        if fhr < 24:
+            fhr = 24
+        else:
+            fhr = max(24, int(round(fhr / 6.0)) * 6)
+    elif fhr > 120:
         fhr = round(fhr / 3) * 3
 
     ymd, run_hh = resolve_run(os.environ.get("DATE", "auto"), os.environ.get("RUN", "00"), fhr)
 
     work_dir = Path("/tmp/syn_work")
-    out_dir = Path("output")
+    out_dir = Path("/tmp/out")
     if work_dir.exists():
         shutil.rmtree(work_dir)
     work_dir.mkdir(parents=True)
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     card_titles = {
@@ -1076,7 +1081,7 @@ def main():
         "id": job_id,
         "status": "error",
         "type": "synoptic",
-        "title": f"{card_titles[card]} ({region_names[reg_key]}) | {ymd} {run_hh}Z +{fhr:03d}h",
+        "title": (os.environ.get("TITLE", "").strip() or f"{card_titles[card]} ({region_names[reg_key]}) | {ymd} {run_hh}Z +{fhr:03d}h"),
         "card": card,
         "region": reg_key,
         "date": ymd,
