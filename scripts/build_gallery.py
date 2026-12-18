@@ -19,8 +19,15 @@ for jf in OUT_DIR.glob("*.json"):
     if not job_id or not (OUT_DIR / f"{job_id}.png").exists():
         continue
 
+    entry_type = data.get("type")
+    if not entry_type:
+        entry_type = "synoptic" if str(job_id).startswith("syn_") else "standard"
+
     entries.append({
         "id": job_id,
+        "type": entry_type,
+        "card": data.get("card"),
+        "region": data.get("region", ""),
         "title": data.get("title", job_id),
         "date": data.get("date", ""),
         "run": data.get("run", ""),
