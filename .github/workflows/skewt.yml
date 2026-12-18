@@ -1,0 +1,100 @@
+name: Run Skew-T Sounding
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Unique job ID"
+        required: true
+        default: "skw_test"
+        type: string
+      lat:
+        description: "Latitude (-90 to 90)"
+        required: true
+        default: "48.14"
+        type: string
+      lon:
+        description: "Longitude (-180 to 180)"
+        required: true
+        default: "11.58"
+        type: string
+      location:
+        description: "Location name (e.g. Munich, Germany)"
+        required: false
+        default: "Munich, Germany"
+        type: string
+      date:
+        description: "Date YYYYMMDD or auto"
+        required: true
+        default: "auto"
+        type: string
+      run:
+        description: "Run (00, 06, 12, 18)"
+        required: true
+        default: "00"
+        type: string
+      hour:
+        description: "Forecast hour (0-384)"
+        required: true
+        default: "24"
+        type: string
+      public:
+        description: "List in Public Gallery (true/false)"
+        required: false
+        default: "true"
+        type: string
+      title:
+        description: "Optional custom title"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  skewt:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python, MetPy ve ecCodes kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libeccodes0 python3-numpy python3-matplotlib python3-scipy
+          pip install --break-system-packages eccodes metpy
+
+      - name: Skew-T diyagramini ciz
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          LAT: ${{ inputs.lat }}
+          LON: ${{ inputs.lon }}
+          LOCATION: ${{ inputs.location }}
+          DATE: ${{ inputs.date }}
+          RUN: ${{ inputs.run }}
+          HOUR: ${{ inputs.hour }}
+          PUBLIC: ${{ inputs.public }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          python3 scripts/run_skewt.py
+
+      - name: Ciktiyi cakismasiz kaydet ve galeriyi guncelle
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          git config user.name "wxmaps-bot"
+          git config user.email "bot@wxmaps.net"
+          mkdir -p output
+          for i in 1 2 3 4 5 6; do
+            git fetch origin main
+            git reset --hard origin/main
+            mkdir -p output
+            cp /tmp/out/* output/
+            python3 scripts/build_gallery.py
+            git add output/
+            git commit -m "Skew-T ${JOB_ID}" || exit 0
+            git push origin main && exit 0
+            sleep $((RANDOM % 3 + 1))
+          done
+          exit 1
