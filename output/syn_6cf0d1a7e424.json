@@ -1,0 +1,16 @@
+{
+  "id": "syn_6cf0d1a7e424",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "500mb Heights & Vorticity (South America) | 20261218 12Z +384h",
+  "card": 1,
+  "region": "sa",
+  "date": "20261218",
+  "run": "12",
+  "hour": 384,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-18T18:47:09Z",
+  "error": "",
+  "image": "output/syn_6cf0d1a7e424.png"
+}
