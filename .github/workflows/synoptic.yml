@@ -4,29 +4,45 @@ on:
   workflow_dispatch:
     inputs:
       job_id:
-        description: "Job ID"
+        description: "Unique job ID"
         required: true
         default: "syn_test"
+        type: string
       card:
-        description: "Card (1-8)"
+        description: "Synoptic card (1-8)"
         required: true
         default: "1"
+        type: string
       region:
         description: "Region (euro, na, sa, af, aus)"
         required: true
         default: "euro"
+        type: string
       date:
         description: "Date YYYYMMDD or auto"
         required: true
         default: "auto"
+        type: string
       run:
         description: "Run (00, 06, 12, 18)"
         required: true
         default: "00"
+        type: string
       hour:
         description: "Forecast hour (0-384)"
         required: true
         default: "24"
+        type: string
+      public:
+        description: "List in Public Gallery (true/false)"
+        required: false
+        default: "true"
+        type: string
+      title:
+        description: "Optional custom title"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -35,13 +51,14 @@ jobs:
   synoptic:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Depoyu indir
+        uses: actions/checkout@v4
 
-      - name: GrADS ve Python paketlerini kur
+      - name: GrADS ve ecCodes kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y grads libeccodes-dev
-          pip install eccodes netCDF4 numpy
+          sudo apt-get install -y grads libeccodes0 python3-netcdf4 python3-numpy python3-pil
+          pip install --break-system-packages eccodes
 
       - name: Sinoptik haritayi ciz
         env:
@@ -51,13 +68,27 @@ jobs:
           DATE: ${{ inputs.date }}
           RUN: ${{ inputs.run }}
           HOUR: ${{ inputs.hour }}
-        run: python3 scripts/run_synoptic.py
+          PUBLIC: ${{ inputs.public }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          python3 scripts/run_synoptic.py
 
-      - name: Ciktiyi kaydet
+      - name: Ciktiyi cakismasiz kaydet ve galeriyi guncelle
+        env:
+          JOB_ID: ${{ inputs.job_id }}
         run: |
           git config user.name "wxmaps-bot"
           git config user.email "bot@wxmaps.net"
-          git add output/
-          git commit -m "Synoptic ${{ inputs.job_id }}" || exit 0
-          git pull --rebase
-          git push
+          mkdir -p output
+          for i in 1 2 3 4 5 6; do
+            git fetch origin main
+            git reset --hard origin/main
+            mkdir -p output
+            cp /tmp/out/* output/
+            python3 scripts/build_gallery.py
+            git add output/
+            git commit -m "Synoptic ${JOB_ID}" || exit 0
+            git push origin main && exit 0
+            sleep $((RANDOM % 3 + 1))
+          done
+          exit 1
