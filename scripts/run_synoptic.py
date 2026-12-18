@@ -1054,14 +1054,38 @@ def main():
     work_dir.mkdir(parents=True)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    card_titles = {
+        1: "500mb Heights & Vorticity",
+        2: "SLP & 1000-500mb Thickness",
+        3: "24hr Precipitation",
+        4: "850mb Temp, RH & Streamlines",
+        5: "200mb Streamlines & Isotachs",
+        6: "PWAT & CAPE",
+        7: "Cloud Cover / RH Layers",
+        8: "700mb Vertical Velocity",
+    }
+    region_names = {
+        "euro": "Europe",
+        "na": "North America",
+        "sa": "South America",
+        "af": "Africa",
+        "aus": "Australia & NZ",
+    }
+
     meta = {
         "id": job_id,
         "status": "error",
+        "type": "synoptic",
+        "title": f"{card_titles[card]} ({region_names[reg_key]}) | {ymd} {run_hh}Z +{fhr:03d}h",
         "card": card,
         "region": reg_key,
         "date": ymd,
         "run": run_hh,
         "hour": fhr,
+        "public": os.environ.get("PUBLIC", "true").lower() not in ("0", "false", "no"),
+        "custom_script": False,
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "error": "",
     }
 
     try:
