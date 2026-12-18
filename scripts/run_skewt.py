@@ -26,7 +26,7 @@ from metpy.calc import (
     lfc,
     lifted_index,
     mixed_layer_cape_cin,
-    mixed_layer_parcel,
+    mixed_parcel,
     mixing_ratio_from_relative_humidity,
     parcel_profile,
     potential_temperature,
@@ -262,7 +262,7 @@ def plot_skewt_meted(
 
     # Mixed-layer (lowest 100 hPa) parcel
     try:
-        ml_p, ml_t, ml_td = mixed_layer_parcel(p, T, Td, depth=100 * units.hPa)
+        ml_p, ml_t, ml_td = mixed_parcel(p, T, Td, depth=100 * units.hPa)
         ml_prof = parcel_profile(p, ml_t, ml_td).to("degC")
         ml_lcl_p, _ = lcl(ml_p, ml_t, ml_td)
         ml_lfc_p, _ = lfc(p, T, Td, ml_prof)
