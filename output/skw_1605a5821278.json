@@ -1,0 +1,23 @@
+{
+  "id": "skw_1605a5821278",
+  "status": "ok",
+  "type": "skewt",
+  "title": "Skew-T Sounding \u2014 Tel Aviv, Tel Aviv, Israel | 20261218 12Z +000h",
+  "location": "Tel Aviv, Tel Aviv, Israel",
+  "lat": 32.08,
+  "lon": 34.78,
+  "date": "20261218",
+  "run": "12",
+  "hour": 0,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-18T20:06:47Z",
+  "error": "",
+  "image": "output/skw_1605a5821278.png",
+  "summary": {
+    "SBCAPE": "0 J/kg",
+    "MLCAPE": "0 J/kg",
+    "LCL": "874 hPa",
+    "PWAT": "12.4 mm"
+  }
+}
