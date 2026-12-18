@@ -323,7 +323,7 @@ def main():
             *c["body"],
             "'q gxinfo'", "r3 = sublin(result, 3)", "r4 = sublin(result, 4)",
             "x1 = subwrd(r3, 4)", "x2 = subwrd(r3, 6)", "y1 = subwrd(r4, 4)",
-            "'q shades'", "shd = result", "cn = subwrd(sublin(shd, 1), 5)",
+            "'q shades'", "shd = result", "ln1 = sublin(shd, 1)", "cn = subwrd(ln1, 5)",
             "if (valnum(cn) = 0)", "  cn = 0", "endif",
             "if (cn > 0)",
             "  bw = (x2 - x1 - 0.85) / cn", "  yb = y1 - 0.56", "  yt = yb + 0.16", "  yl = yb - 0.05",
