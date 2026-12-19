@@ -1,0 +1,16 @@
+{
+  "id": "syn_a434fcf4a522",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "850mb Temp, RH & Streamlines (South America) | 20261218 12Z +024h",
+  "card": 4,
+  "region": "sa",
+  "date": "20261218",
+  "run": "12",
+  "hour": 24,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-19T01:45:16Z",
+  "error": "",
+  "image": "output/syn_a434fcf4a522.png"
+}
