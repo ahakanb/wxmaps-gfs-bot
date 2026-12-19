@@ -1,0 +1,16 @@
+{
+  "id": "syn_4e8b9d8fd83d",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "500mb Heights & Vorticity (Europe) | 20261218 06Z +000h",
+  "card": 1,
+  "region": "euro",
+  "date": "20261218",
+  "run": "06",
+  "hour": 0,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-19T01:42:51Z",
+  "error": "",
+  "image": "output/syn_4e8b9d8fd83d.png"
+}
