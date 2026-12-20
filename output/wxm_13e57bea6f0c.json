@@ -1,0 +1,25 @@
+{
+  "id": "wxm_13e57bea6f0c",
+  "status": "ok",
+  "title": "wxmaps.net 20261220 00Z +024h",
+  "date": "20261220",
+  "run": "00",
+  "hour": 24,
+  "domain": {
+    "lat_min": 41.0,
+    "lat_max": 72.0,
+    "lon_min": -142.0,
+    "lon_max": -52.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-20T03:54:43Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set gxout shaded'\n'set rgb 31  20  40 180'\n'set rgb 32  60 130 230'\n'set rgb 33 150 205 255'\n'set rgb 34 245 245 245'\n'set rgb 35 255 210 130'\n'set rgb 36 240 120  40'\n'set rgb 37 180  20  20'\n'set clevs -1.5 -0.8 -0.2 0.2 0.8 1.5'\n'set ccols 31 32 33 34 35 36 37'\n'd VVEL_700mb'\n'run cbarn.gs Pa/s'\n'draw title wxmaps.net 20261220 00Z +024h | VVEL_700mb (Pa/s)'",
+  "error": "",
+  "units": {
+    "VVEL_700mb": "Pa/s"
+  },
+  "image": "output/wxm_13e57bea6f0c.png"
+}
