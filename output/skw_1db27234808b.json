@@ -1,0 +1,23 @@
+{
+  "id": "skw_1db27234808b",
+  "status": "ok",
+  "type": "skewt",
+  "title": "Skew-T Sounding \u2014 Geraldton, Western Australia, Australia | 20261219 18Z +201h",
+  "location": "Geraldton, Western Australia, Australia",
+  "lat": -28.78,
+  "lon": 114.61,
+  "date": "20261219",
+  "run": "18",
+  "hour": 201,
+  "public": false,
+  "custom_script": false,
+  "created_at": "2026-12-20T00:47:40Z",
+  "error": "",
+  "image": "output/skw_1db27234808b.png",
+  "summary": {
+    "SBCAPE": "0 J/kg",
+    "MLCAPE": "0 J/kg",
+    "LCL": "914 hPa",
+    "PWAT": "18.9 mm"
+  }
+}
