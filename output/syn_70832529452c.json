@@ -1,0 +1,16 @@
+{
+  "id": "syn_70832529452c",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "SLP & 1000-500mb Thickness (North America) | 20261221 18Z +000h",
+  "card": 2,
+  "region": "na",
+  "date": "20261221",
+  "run": "18",
+  "hour": 0,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-21T21:43:47Z",
+  "error": "",
+  "image": "output/syn_70832529452c.png"
+}
