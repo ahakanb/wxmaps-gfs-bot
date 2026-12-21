@@ -1,0 +1,16 @@
+{
+  "id": "syn_56392d3b9076",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "500mb Heights & Vorticity (North America) | 20261221 18Z +048h",
+  "card": 1,
+  "region": "na",
+  "date": "20261221",
+  "run": "18",
+  "hour": 48,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-21T21:50:16Z",
+  "error": "",
+  "image": "output/syn_56392d3b9076.png"
+}
