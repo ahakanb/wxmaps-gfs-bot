@@ -1,0 +1,21 @@
+{
+  "id": "wxm_6036e12e0746",
+  "status": "error",
+  "title": "wxmaps.net 20261221 12Z +024h",
+  "date": "20261221",
+  "run": "12",
+  "hour": 24,
+  "domain": {
+    "lat_min": -56.0,
+    "lat_max": 14.0,
+    "lon_min": -85.0,
+    "lon_max": -32.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-21T17:40:42Z",
+  "point": null,
+  "grads_log": "",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set gxout shaded'\n'd V5WAVH_500mb'\n'run cbarn.gs SI'\n'draw title wxmaps.net 20261221 12Z +024h | V5WAVH_500mb (SI)'",
+  "error": "Dataset temporarily unavailable for 5WAVH at 500mb (20261221 12Z +024h). Please try again."
+}
