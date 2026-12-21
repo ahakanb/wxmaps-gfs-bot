@@ -1,0 +1,16 @@
+{
+  "id": "syn_d7b13b9667dd",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "850mb Temp, RH & Streamlines (North America) | 20261221 18Z +048h",
+  "card": 4,
+  "region": "na",
+  "date": "20261221",
+  "run": "18",
+  "hour": 48,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-21T21:51:51Z",
+  "error": "",
+  "image": "output/syn_d7b13b9667dd.png"
+}
