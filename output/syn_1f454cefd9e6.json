@@ -1,0 +1,16 @@
+{
+  "id": "syn_1f454cefd9e6",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "200mb Streamlines & Isotachs (North America) | 20261221 18Z +024h",
+  "card": 5,
+  "region": "na",
+  "date": "20261221",
+  "run": "18",
+  "hour": 24,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-21T21:52:41Z",
+  "error": "",
+  "image": "output/syn_1f454cefd9e6.png"
+}
