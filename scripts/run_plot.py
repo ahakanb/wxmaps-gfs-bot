@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import shutil
@@ -123,9 +124,83 @@ VAR_BASE_UNITS = {
     "LHTFL": "W/m2",
 }
 
-# Professional horizontal colorbar with triangular open ends & smart anti-overlap label stride
+VAR_DISPLAY_NAMES = {
+    "TMP": "Temperature",
+    "DPT": "Dewpoint Temperature",
+    "TMAX": "Max Temperature",
+    "TMIN": "Min Temperature",
+    "TSOIL": "Soil Temperature",
+    "APTMP": "Apparent Temperature",
+    "POT": "Potential Temperature",
+    "PRMSL": "Mean Sea Level Pressure",
+    "MSLET": "MSLP (Eta Reduction)",
+    "PRES": "Pressure",
+    "HGT": "Geopotential Height",
+    "RH": "Relative Humidity",
+    "SPFH": "Specific Humidity",
+    "VVEL": "Vertical Velocity (Omega)",
+    "UGRD": "Zonal Wind (U)",
+    "VGRD": "Meridional Wind (V)",
+    "GUST": "Wind Gust",
+    "WIND": "Wind Speed",
+    "WSPD": "Wind Speed",
+    "APCP": "Accumulated Precipitation",
+    "ACPCP": "Convective Precipitation",
+    "NCPCP": "Large-Scale Precipitation",
+    "PWAT": "Precipitable Water",
+    "WEASD": "Snow Water Equivalent",
+    "PRATE": "Precipitation Rate",
+    "CAPE": "CAPE",
+    "CIN": "Convective Inhibition (CIN)",
+    "TCDC": "Total Cloud Cover",
+    "LCDC": "Low Cloud Cover",
+    "MCDC": "Mid Cloud Cover",
+    "HCDC": "High Cloud Cover",
+    "HPBL": "Planetary Boundary Layer Height",
+    "VIS": "Visibility",
+    "SNOD": "Snow Depth",
+    "ABSV": "Absolute Vorticity",
+    "HLCY": "Storm-Relative Helicity",
+    "REFC": "Composite Reflectivity",
+    "REFD": "Reflectivity",
+    "LFTX": "Surface Lifted Index",
+    "4LFTX": "Best 4-Layer Lifted Index",
+    "DSWRF": "Downward Shortwave Radiation",
+    "DLWRF": "Downward Longwave Radiation",
+    "USWRF": "Upward Shortwave Radiation",
+    "ULWRF": "Upward Longwave Radiation",
+    "SHTFL": "Sensible Heat Flux",
+    "LHTFL": "Latent Heat Flux",
+}
+
+LEVEL_DISPLAY_NAMES = {
+    "sfc": "Surface",
+    "msl": "MSL",
+    "2m": "2m",
+    "10m": "10m",
+    "80m": "80m",
+    "100m": "100m",
+    "eatm": "Column",
+    "clm": "Column",
+    "trop": "Tropopause",
+    "maxw": "Max Wind",
+    "0c": "0C Isotherm",
+    "pbl": "PBL",
+    "lcld": "Low Cloud",
+    "mcld": "Mid Cloud",
+    "hcld": "High Cloud",
+    "ml180": "0-180 hPa ML",
+    "ml90": "0-90 hPa ML",
+    "ml255": "0-255 hPa ML",
+    "srh3k": "0-3 km",
+    "srh1k": "0-1 km",
+    "stm6k": "0-6 km",
+}
+
+# Publication-grade horizontal colorbar with open triangular ends & anti-overlap stride
 CBARN_GS = """function main(args)
 unit = args
+'set rgb 90 22 28 38'
 'q shades'
 shdinfo = result
 if (subwrd(shdinfo,1)='None')
@@ -147,31 +222,30 @@ endif
 bar_min = xmin
 bar_max = xmax
 if (unit != '')
-  bar_max = xmax - 0.95
+  bar_max = xmax - 0.98
 endif
 
-ybot = ymin - 0.66
-if (ybot < 0.52)
-  ybot = 0.52
+ybot = ymin - 0.68
+if (ybot < 0.54)
+  ybot = 0.54
 endif
-ytop = ybot + 0.21
+ytop = ybot + 0.22
 ymid = (ybot + ytop) / 2
 ylbl = ybot - 0.06
 
 xwid = (bar_max - bar_min) / cnum
 
-* Anti-overlap label stride & font sizing
 stride = 1
-fsx = 0.095
-fsy = 0.105
+fsx = 0.092
+fsy = 0.104
 if (cnum > 12)
-  fsx = 0.082
+  fsx = 0.080
   fsy = 0.092
 endif
 if (cnum > 16)
   stride = 2
-  fsx = 0.085
-  fsy = 0.095
+  fsx = 0.084
+  fsy = 0.096
 endif
 
 i = 1
@@ -186,7 +260,7 @@ while (i <= cnum)
   if (i = 1 & cnum >= 3)
     'set line 'col
     'draw polyf 'x1' 'ymid' 'x2' 'ybot' 'x2' 'ytop
-    'set line 1 1 2'
+    'set line 90 1 2'
     'draw line 'x1' 'ymid' 'x2' 'ybot
     'draw line 'x2' 'ybot' 'x2' 'ytop
     'draw line 'x2' 'ytop' 'x1' 'ymid
@@ -194,14 +268,14 @@ while (i <= cnum)
     if (i = cnum & cnum >= 3)
       'set line 'col
       'draw polyf 'x1' 'ybot' 'x2' 'ymid' 'x1' 'ytop
-      'set line 1 1 2'
+      'set line 90 1 2'
       'draw line 'x1' 'ybot' 'x2' 'ymid
       'draw line 'x2' 'ymid' 'x1' 'ytop
       'draw line 'x1' 'ytop' 'x1' 'ybot
     else
       'set line 'col
       'draw recf 'x1' 'ybot' 'x2' 'ytop
-      'set line 1 1 2'
+      'set line 90 1 2'
       'draw rec 'x1' 'ybot' 'x2' 'ytop
     endif
   endif
@@ -213,7 +287,7 @@ while (i <= cnum)
       show_lbl = 0
     endif
     if (show_lbl = 1)
-      'set string 1 tc 3 0'
+      'set string 90 tc 3 0'
       'set strsiz 'fsx' 'fsy
       'draw string 'x2' 'ylbl' 'hi
     endif
@@ -223,7 +297,7 @@ endwhile
 
 if (unit != '')
   ux = bar_max + 0.10
-  'set string 1 l 5 0'
+  'set string 90 l 5 0'
   'set strsiz 0.095 0.105'
   'draw string 'ux' 'ymid' ['unit']'
 endif
@@ -253,6 +327,13 @@ def short_level_from_source(level: str) -> str:
     if m:
         return f"{m.group(1)}mb"
     return re.sub(r"[^A-Za-z0-9]", "", lvl)[:8]
+
+
+def human_level_label(level_short: str) -> str:
+    m = re.fullmatch(r"(\d+)mb", (level_short or "").strip(), re.IGNORECASE)
+    if m:
+        return f"{m.group(1)} hPa"
+    return LEVEL_DISPLAY_NAMES.get(level_short, level_short)
 
 
 def grads_var_name(var: str, level: str) -> str:
@@ -699,7 +780,6 @@ def _parse_grib_message(gid, req_lon_min: float):
     lon2 = float(eccodes.codes_get(gid, "longitudeOfLastGridPointInDegrees"))
     vals = eccodes.codes_get_values(gid).astype(np.float32).reshape((nj, ni))
 
-    # Safely mask missing values without clipping valid high values (e.g. PRMSL ~101325 Pa, HGT ~12000 gpm)
     bad = (~np.isfinite(vals)) | (np.abs(vals) > 1e15) | np.isclose(vals, mv, rtol=0.0, atol=1e-3)
     vals = np.where(bad, -9999.0, vals).astype(np.float32)
 
@@ -757,8 +837,6 @@ def read_grid_file_with_meta(data_path: Path, req_lon_min: float, var_code: str 
     Reads all GRIB2 messages in data_path and selects the meteorologically correct record.
     For GFS accumulated precipitation (APCP/ACPCP/NCPCP), NOMADS often includes both
     the 3h/6h interval bucket (e.g. 18-24) and the run-total accumulation (0-24).
-    - accum_mode='bucket' (default): picks the shortest non-zero interval (3h or 6h bucket).
-    - accum_mode='total': picks the longest accumulation interval (run total).
     """
     messages = []
     with open(data_path, "rb") as f:
@@ -798,9 +876,7 @@ def read_grid_file(data_path: Path, req_lon_min: float):
 
 
 def get_standard_transform(var: str, gname: str, field_meta: dict | None = None):
-    """
-    Returns (grads_expr, display_unit, py_convert_fn) for standard operational meteorology units.
-    """
+    """Returns (grads_expr, display_unit, numpy_convert_fn) in operational meteorology units."""
     v = var.upper()
     fm = field_meta or {}
 
@@ -867,7 +943,7 @@ def infer_display_unit(var: str, gname: str, script_text: str, raw_unit: str = "
 
 
 def convert_point_value(var: str, unit: str, val: float) -> float:
-    """Ensures point-probe values use the exact same unit as the rendered map."""
+    """Ensures point-probe values match the exact unit rendered on the map."""
     v = var.upper()
     if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP") and unit == "deg C":
         return val - 273.15
@@ -891,6 +967,564 @@ def convert_point_value(var: str, unit: str, val: float) -> float:
     if v == "SNOD" and unit == "cm":
         return val * 100.0
     return val
+
+
+# =============================================================================
+# WORLD-CLASS DATA-DRIVEN METEOROLOGICAL COLOR ENGINE
+# =============================================================================
+
+COLOR_RAMPS = {
+    "hgt": [
+        (58, 22, 118), (68, 52, 178), (32, 102, 212), (48, 162, 238),
+        (110, 212, 235), (145, 228, 185), (125, 210, 110), (218, 232, 92),
+        (252, 206, 68), (250, 142, 42), (228, 66, 40), (168, 22, 48), (112, 12, 58),
+    ],
+    "thermal": [
+        (65, 10, 120), (98, 32, 178), (42, 68, 208), (28, 128, 238),
+        (92, 192, 252), (182, 235, 250), (165, 232, 168), (85, 200, 95),
+        (215, 232, 78), (255, 205, 52), (250, 132, 28), (222, 45, 32), (145, 10, 42),
+    ],
+    "diverging_bwr": [
+        (42, 18, 130), (28, 68, 198), (58, 132, 235), (128, 192, 250),
+        (202, 230, 254), (249, 250, 252), (254, 232, 194), (252, 184, 112),
+        (242, 118, 56), (212, 46, 36), (142, 14, 28),
+    ],
+    "diverging_rwb": [
+        (135, 12, 65), (205, 32, 36), (242, 102, 38), (254, 178, 72),
+        (255, 232, 168), (249, 250, 252), (202, 232, 254), (132, 192, 248),
+        (62, 132, 232), (30, 72, 192), (35, 25, 130),
+    ],
+    "precip": [
+        (255, 255, 255), (218, 243, 255), (162, 218, 255), (96, 174, 250),
+        (38, 118, 232), (42, 178, 92), (136, 216, 72), (252, 228, 52),
+        (250, 148, 24), (228, 48, 36), (182, 22, 86), (138, 20, 172), (82, 12, 118),
+    ],
+    "snow": [
+        (255, 255, 255), (224, 242, 254), (172, 218, 254), (108, 172, 250),
+        (52, 112, 236), (78, 74, 226), (124, 58, 232), (168, 76, 238),
+        (194, 38, 196), (156, 22, 88), (96, 12, 54),
+    ],
+    "rh": [
+        (244, 224, 182), (250, 242, 212), (228, 246, 210), (178, 234, 182),
+        (118, 212, 164), (62, 182, 160), (32, 144, 172), (22, 100, 168), (18, 56, 136),
+    ],
+    "dpt": [
+        (152, 102, 58), (194, 152, 102), (230, 204, 158), (244, 236, 204),
+        (214, 245, 204), (152, 224, 144), (82, 192, 96), (34, 158, 94),
+        (22, 136, 138), (32, 110, 186), (94, 72, 194), (152, 42, 172),
+    ],
+    "cloud": [
+        (255, 255, 255), (236, 242, 250), (206, 218, 232), (172, 188, 208),
+        (134, 154, 178), (98, 118, 144), (62, 78, 102),
+    ],
+    "cape": [
+        (255, 255, 255), (224, 248, 218), (160, 234, 140), (242, 238, 98),
+        (255, 188, 52), (248, 120, 28), (224, 44, 30), (176, 20, 96), (118, 14, 148),
+    ],
+    "cin": [
+        (78, 18, 118), (118, 38, 166), (68, 86, 196), (86, 146, 226),
+        (148, 196, 246), (206, 232, 252), (236, 246, 255), (255, 255, 255),
+    ],
+    "wind": [
+        (255, 255, 255), (214, 240, 255), (140, 208, 250), (62, 156, 234),
+        (56, 188, 128), (186, 226, 70), (254, 220, 50), (252, 142, 24),
+        (226, 48, 32), (178, 22, 116), (116, 16, 156),
+    ],
+    "mslp": [
+        (82, 18, 138), (54, 48, 196), (32, 110, 230), (96, 178, 250),
+        (178, 224, 254), (240, 248, 242), (254, 242, 188), (254, 198, 102),
+        (244, 134, 52), (212, 62, 36), (150, 18, 32),
+    ],
+    "refl": [
+        (255, 255, 255), (160, 235, 255), (65, 195, 250), (25, 130, 230),
+        (45, 215, 75), (20, 165, 45), (250, 235, 45), (245, 155, 20),
+        (230, 35, 25), (175, 15, 35), (220, 50, 220), (140, 25, 180),
+    ],
+    "pwat": [
+        (244, 234, 212), (224, 244, 212), (172, 230, 184), (112, 208, 164),
+        (52, 178, 160), (28, 144, 186), (34, 98, 204), (76, 64, 190),
+        (134, 44, 174), (188, 34, 134), (128, 14, 78),
+    ],
+    "vort": [
+        (56, 114, 218), (156, 204, 248), (248, 249, 251), (255, 238, 162),
+        (255, 192, 82), (250, 128, 38), (224, 52, 30), (174, 20, 68), (114, 14, 112),
+    ],
+    "vis": [
+        (162, 18, 30), (224, 62, 34), (250, 148, 44), (255, 220, 96),
+        (220, 240, 168), (214, 240, 252), (242, 250, 255), (255, 255, 255),
+    ],
+    "rad": [
+        (244, 248, 252), (218, 236, 255), (172, 222, 245), (182, 234, 164),
+        (250, 234, 92), (255, 178, 44), (244, 102, 26), (204, 34, 30), (138, 14, 36),
+    ],
+}
+
+# 0 deg C is ALWAYS the crisp transition between icy blue (<0) and fresh green (>0)
+TEMP_PHYSICAL_ANCHORS = [
+    (-44.0, (55, 0, 95)),
+    (-32.0, (98, 18, 162)),
+    (-22.0, (52, 42, 198)),
+    (-14.0, (18, 86, 224)),
+    (-7.0,  (48, 152, 248)),
+    (-1.5,  (162, 222, 255)),
+    (-0.1,  (214, 242, 255)),
+    (0.1,   (212, 246, 212)),
+    (4.0,   (144, 224, 142)),
+    (10.0,  (64, 188, 80)),
+    (16.0,  (188, 226, 68)),
+    (22.0,  (255, 230, 56)),
+    (28.0,  (254, 162, 28)),
+    (34.0,  (234, 68, 28)),
+    (40.0,  (178, 14, 42)),
+    (48.0,  (102, 0, 58)),
+]
+
+
+def _interp_rgb_ramp(ramp: list[tuple[int, int, int]], n_colors: int) -> list[tuple[int, int, int]]:
+    if n_colors <= 1:
+        return [ramp[0]]
+    if len(ramp) == n_colors:
+        return list(ramp)
+    out = []
+    max_idx = len(ramp) - 1
+    for i in range(n_colors):
+        pos = (i / (n_colors - 1)) * max_idx
+        lo = int(math.floor(pos))
+        hi = min(max_idx, lo + 1)
+        frac = pos - lo
+        r = int(round(ramp[lo][0] * (1 - frac) + ramp[hi][0] * frac))
+        g = int(round(ramp[lo][1] * (1 - frac) + ramp[hi][1] * frac))
+        b = int(round(ramp[lo][2] * (1 - frac) + ramp[hi][2] * frac))
+        out.append((r, g, b))
+    return out
+
+
+def _temp_c_to_rgb(temp_c: float) -> tuple[int, int, int]:
+    anchors = TEMP_PHYSICAL_ANCHORS
+    if temp_c <= anchors[0][0]:
+        return anchors[0][1]
+    if temp_c >= anchors[-1][0]:
+        return anchors[-1][1]
+    for i in range(len(anchors) - 1):
+        t0, c0 = anchors[i]
+        t1, c1 = anchors[i + 1]
+        if t0 <= temp_c <= t1:
+            frac = (temp_c - t0) / max(1e-6, (t1 - t0))
+            return (
+                int(round(c0[0] * (1 - frac) + c1[0] * frac)),
+                int(round(c0[1] * (1 - frac) + c1[1] * frac)),
+                int(round(c0[2] * (1 - frac) + c1[2] * frac)),
+            )
+    return anchors[-1][1]
+
+
+def _fmt_num(x: float) -> str:
+    if abs(x) < 1e-12:
+        return "0"
+    if abs(x - round(x)) < 1e-6:
+        return str(int(round(x)))
+    return f"{x:.3f}".rstrip("0").rstrip(".")
+
+
+def _choose_nice_step(span: float, target_bins: int = 12, candidates=None) -> float:
+    if span <= 0:
+        return 1.0
+    raw = span / max(4, target_bins)
+    if candidates:
+        for c in candidates:
+            if span / c <= target_bins + 3:
+                return float(c)
+        return float(candidates[-1])
+    exp = math.floor(math.log10(raw))
+    base = 10.0 ** exp
+    for mult in (1.0, 2.0, 2.5, 5.0, 10.0):
+        step = mult * base
+        if span / step <= target_bins + 3:
+            return step
+    return 10.0 * base
+
+
+def _pressure_mb_from_level(level_short: str):
+    m = re.fullmatch(r"(\d+)mb", (level_short or "").strip(), re.IGNORECASE)
+    return int(m.group(1)) if m else None
+
+
+def _build_grads_palette_block(levels: list[float], colors: list[tuple[int, int, int]], start_idx: int = 20) -> str:
+    assert len(colors) == len(levels) + 1
+    lines = []
+    ccols = []
+    for idx, (r, g, b) in enumerate(colors):
+        cnum = start_idx + idx
+        lines.append(f"'set rgb {cnum} {r:3d} {g:3d} {b:3d}'")
+        ccols.append(str(cnum))
+    clev_str = " ".join(_fmt_num(lv) for lv in levels)
+    ccol_str = " ".join(ccols)
+    lines.append(f"'set clevs {clev_str}'")
+    lines.append(f"'set ccols {ccol_str}'")
+    return "\n".join(lines)
+
+
+def _extract_domain_valid_array(
+    arr: np.ndarray,
+    lats: np.ndarray | None,
+    lons: np.ndarray | None,
+    domain: dict,
+    conv_fn,
+) -> np.ndarray:
+    valid_mask = np.isfinite(arr) & (np.abs(arr + 9999.0) > 1.0)
+    if lats is not None and lons is not None and arr.shape == (len(lats), len(lons)):
+        lat_m = (lats >= domain["lat_min"]) & (lats <= domain["lat_max"])
+        lon_m = (lons >= domain["lon_min"]) & (lons <= domain["lon_max"])
+        if np.any(lat_m) and np.any(lon_m):
+            sub_arr = arr[np.ix_(lat_m, lon_m)]
+            sub_valid = valid_mask[np.ix_(lat_m, lon_m)]
+            vals = sub_arr[sub_valid]
+            if vals.size >= 4:
+                return conv_fn(vals.astype(np.float64))
+    vals = arr[valid_mask]
+    return conv_fn(vals.astype(np.float64)) if vals.size > 0 else np.array([], dtype=np.float64)
+
+
+def compute_smart_palette(
+    var: str,
+    level_short: str,
+    requested_palette: str,
+    valid_vals: np.ndarray,
+) -> tuple[str, list[float], str]:
+    """
+    Data-driven meteorological shading engine.
+    Always guarantees physically accurate, non-saturated, high-contrast levels & RGBs
+    matched to BOTH the meteorological variable AND the actual GFS domain values.
+    """
+    v = (var or "").upper()
+    req = (requested_palette or "auto").strip().lower()
+    pmb = _pressure_mb_from_level(level_short)
+
+    has_data = valid_vals.size >= 4
+    if has_data:
+        p01, p02, p50, p98, p99 = [float(x) for x in np.percentile(valid_vals, [1, 2, 50, 98, 99])]
+        p995 = float(np.percentile(valid_vals, 99.5))
+        abs_p985 = float(np.percentile(np.abs(valid_vals), 98.5))
+    else:
+        p01 = p02 = p50 = p98 = p99 = p995 = abs_p985 = 0.0
+
+    # --- 1. VERTICAL VELOCITY (OMEGA, Pa/s): Symmetric, adaptive 5-tier scale around 0 ---
+    if v == "VVEL":
+        if not has_data or abs_p985 <= 0.18:
+            clevs = [-0.20, -0.12, -0.07, -0.04, -0.015, 0.015, 0.04, 0.07, 0.12, 0.20]
+        elif abs_p985 <= 0.42:
+            clevs = [-0.45, -0.30, -0.18, -0.10, -0.04, 0.04, 0.10, 0.18, 0.30, 0.45]
+        elif abs_p985 <= 0.95:
+            clevs = [-1.0, -0.65, -0.40, -0.20, -0.07, 0.07, 0.20, 0.40, 0.65, 1.0]
+        elif abs_p985 <= 1.85:
+            clevs = [-2.0, -1.2, -0.70, -0.35, -0.12, 0.12, 0.35, 0.70, 1.2, 2.0]
+        else:
+            clevs = [-3.5, -2.2, -1.3, -0.7, -0.25, 0.25, 0.7, 1.3, 2.2, 3.5]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, "<0 Ascent | >0 Subsidence"
+
+    # --- 2. GEOPOTENTIAL HEIGHT (HGT, gpm): Data-driven synoptic levels + ECMWF spectral ---
+    if v == "HGT":
+        if has_data and (p99 - p01) > 1.0:
+            span = max(60.0, p99 - p01)
+            step = _choose_nice_step(span, target_bins=12, candidates=[10, 20, 30, 40, 50, 60, 80, 100, 120, 160, 200])
+            lo = math.floor(p01 / step) * step
+            hi = math.ceil(p99 / step) * step
+            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            if len(clevs) < 6:
+                clevs = [lo - step + i * step for i in range(8)]
+            if len(clevs) > 15:
+                step *= 2
+                lo = math.floor(p01 / step) * step
+                hi = math.ceil(p99 / step) * step
+                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+        else:
+            clevs = [5040, 5100, 5160, 5220, 5280, 5340, 5400, 5460, 5520, 5580, 5640, 5700, 5760, 5820]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["hgt"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 3. TEMPERATURE (TMP, TMAX, TMIN, APTMP, TSOIL in deg C) ---
+    if v in ("TMP", "TMAX", "TMIN", "APTMP", "TSOIL"):
+        is_surface_or_low = (pmb is None) or (pmb >= 700)
+        if has_data and (p99 - p01) > 0.5:
+            span = max(8.0, p99 - p01)
+            step = _choose_nice_step(span, target_bins=13, candidates=[1, 2, 3, 4, 5, 6])
+            lo = math.floor(p01 / step) * step
+            hi = math.ceil(p99 / step) * step
+            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            while len(clevs) > 15:
+                step = step + 1 if step < 4 else step + 2
+                lo = math.floor(p01 / step) * step
+                hi = math.ceil(p99 / step) * step
+                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            while len(clevs) < 6:
+                lo -= step
+                hi += step
+                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+        else:
+            if pmb is not None and pmb <= 350:
+                clevs = [-72, -68, -64, -60, -56, -52, -48, -44, -40, -36, -32]
+            elif pmb is not None and pmb <= 600:
+                clevs = [-44, -40, -36, -32, -28, -24, -20, -16, -12, -8, -4]
+            else:
+                clevs = [-20, -16, -12, -8, -4, 0, 4, 8, 12, 16, 20, 24, 28, 32]
+
+        if is_surface_or_low:
+            mids = [clevs[0] - (clevs[1] - clevs[0]) * 0.6]
+            for i in range(len(clevs) - 1):
+                mids.append(0.5 * (clevs[i] + clevs[i + 1]))
+            mids.append(clevs[-1] + (clevs[-1] - clevs[-2]) * 0.6)
+            colors = [_temp_c_to_rgb(m) for m in mids]
+        else:
+            colors = _interp_rgb_ramp(COLOR_RAMPS["thermal"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 4. DEWPOINT (DPT, deg C) ---
+    if v == "DPT":
+        if has_data and (p99 - p01) > 0.5:
+            span = max(8.0, p99 - p01)
+            step = _choose_nice_step(span, target_bins=12, candidates=[1, 2, 3, 4, 5])
+            lo = math.floor(p01 / step) * step
+            hi = math.ceil(p99 / step) * step
+            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            if len(clevs) > 15:
+                step += 2
+                lo = math.floor(p01 / step) * step
+                hi = math.ceil(p99 / step) * step
+                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+        else:
+            clevs = [-20, -15, -10, -5, 0, 4, 8, 12, 16, 20, 24]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["dpt"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 5. PRECIPITATION (APCP/ACPCP/NCPCP mm & PRATE mm/h) ---
+    if v in ACCUM_PRECIP_VARS:
+        if has_data and p995 < 8.0:
+            clevs = [0.1, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20, 30]
+        elif has_data and p995 < 35.0:
+            clevs = [0.1, 0.5, 1, 2, 4, 7, 10, 15, 25, 40, 60]
+        else:
+            clevs = [0.1, 0.5, 1, 2, 5, 10, 15, 25, 40, 60, 80, 100]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["precip"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v == "PRATE":
+        if has_data and p995 < 4.0:
+            clevs = [0.05, 0.1, 0.25, 0.5, 1, 2, 3.5, 5, 8, 12, 20]
+        else:
+            clevs = [0.1, 0.3, 0.6, 1, 2, 4, 7, 12, 20, 35, 50]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["precip"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 6. MSLP / SURFACE PRESSURE (hPa) ---
+    if v in ("PRMSL", "MSLET"):
+        if has_data and (p99 - p01) > 1.0:
+            span = max(16.0, p99 - p01)
+            step = 2.0 if span <= 24.0 else (4.0 if span <= 56.0 else 6.0)
+            lo = math.floor(p01 / step) * step
+            hi = math.ceil(p99 / step) * step
+            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            if len(clevs) > 15:
+                step = 6.0
+                lo = math.floor(p01 / step) * step
+                hi = math.ceil(p99 / step) * step
+                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+        else:
+            clevs = [972, 980, 988, 996, 1000, 1004, 1008, 1012, 1016, 1020, 1024, 1032]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["mslp"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 7. WIND SPEED & GUSTS (m/s) ---
+    if v in ("WIND", "WSPD", "GUST"):
+        if (pmb is not None and pmb <= 400) or (has_data and p99 >= 35.0):
+            clevs = [15, 20, 25, 30, 40, 50, 60, 70, 80, 95]
+        elif has_data and p99 <= 14.0:
+            clevs = [2, 4, 6, 8, 10, 12, 15, 18, 22, 28]
+        else:
+            clevs = [4, 7, 10, 14, 18, 22, 26, 32, 38, 45]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["wind"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 8. WIND COMPONENTS (UGRD / VGRD, m/s): Symmetric diverging ---
+    if v in ("UGRD", "VGRD"):
+        if has_data and abs_p985 <= 12.0:
+            clevs = [-16, -12, -8, -4, -1.5, 1.5, 4, 8, 12, 16]
+        elif has_data and abs_p985 <= 30.0:
+            clevs = [-35, -25, -15, -8, -3, 3, 8, 15, 25, 35]
+        else:
+            clevs = [-70, -50, -35, -20, -8, 8, 20, 35, 50, 70]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 9. SNOW DEPTH (cm) & SWE (mm) ---
+    if v == "SNOD":
+        if has_data and p995 <= 30.0:
+            clevs = [0.5, 1, 2, 5, 10, 15, 25, 40, 60, 100]
+        else:
+            clevs = [1, 3, 5, 10, 20, 35, 50, 75, 100, 150]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["snow"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v == "WEASD":
+        clevs = [1, 3, 6, 12, 20, 35, 50, 75, 100, 150]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["snow"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 10. HUMIDITY, CLOUD, PWAT, SPFH ---
+    if v == "RH":
+        clevs = [20, 30, 40, 50, 60, 70, 80, 90]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["rh"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v in ("TCDC", "LCDC", "MCDC", "HCDC"):
+        clevs = [10, 25, 40, 55, 70, 85, 95]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["cloud"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v == "PWAT":
+        clevs = [5, 10, 15, 20, 25, 30, 35, 42, 50, 60]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["pwat"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v == "SPFH":
+        if has_data and p99 < 4.0:
+            clevs = [0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.5, 7.0]
+        else:
+            clevs = [1, 2, 4, 6, 8, 10, 13, 16, 20]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["pwat"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 11. CONVECTIVE & SEVERE ---
+    if v == "CAPE":
+        if has_data and p995 <= 600.0:
+            clevs = [25, 75, 150, 250, 400, 600, 900, 1200]
+        else:
+            clevs = [100, 250, 500, 1000, 1500, 2000, 2500, 3500]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["cape"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v == "CIN":
+        clevs = [-400, -300, -200, -150, -100, -50, -20]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["cin"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v in ("REFC", "REFD"):
+        clevs = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["refl"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v in ("LFTX", "4LFTX"):
+        clevs = [-8, -6, -4, -2, 0, 2, 4, 6, 8]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_rwb"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, "<0 Unstable | >0 Stable"
+
+    if v == "HLCY":
+        clevs = [50, 100, 150, 200, 300, 400, 500, 700]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["cape"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v == "ABSV":
+        clevs = [-4, 0, 4, 8, 12, 16, 20, 26, 34]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["vort"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v == "VIS":
+        clevs = [0.2, 0.5, 1, 2, 5, 10, 15]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["vis"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v in ("DSWRF", "DLWRF", "USWRF", "ULWRF"):
+        clevs = [50, 150, 250, 350, 450, 550, 700, 850]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["rad"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 12. UNIVERSAL DATA-DRIVEN FALLBACK ---
+    if has_data and (p99 - p01) > 1e-6:
+        if p01 < 0 < p99 and min(abs(p01), abs(p99)) > 0.15 * max(abs(p01), abs(p99)):
+            lim = abs_p985 if abs_p985 > 0 else max(abs(p01), abs(p99))
+            step = _choose_nice_step(2.0 * lim, target_bins=10)
+            half_n = max(3, min(6, int(math.ceil(lim / step))))
+            clevs = [i * step for i in range(-half_n, half_n + 1) if i != 0]
+            colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
+            return _build_grads_palette_block(clevs, colors), clevs, ""
+        else:
+            step = _choose_nice_step(p99 - p01, target_bins=11)
+            lo = math.floor(p01 / step) * step
+            hi = math.ceil(p99 / step) * step
+            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            if len(clevs) > 15:
+                step *= 2
+                lo = math.floor(p01 / step) * step
+                hi = math.ceil(p99 / step) * step
+                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            ramp_key = req if req in COLOR_RAMPS else "hgt"
+            colors = _interp_rgb_ramp(COLOR_RAMPS[ramp_key], len(clevs) + 1)
+            return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    return "", [], ""
+
+
+def _compute_smart_cint(var: str, level_short: str, valid_vals: np.ndarray, is_diff: bool = False) -> str:
+    v = var.upper()
+    pmb = _pressure_mb_from_level(level_short)
+
+    if valid_vals.size >= 4:
+        p02, p98 = [float(x) for x in np.percentile(valid_vals, [2, 98])]
+        span = p98 - p02
+        if span > 1e-6:
+            if v in ("PRMSL", "MSLET", "PRES"):
+                return _fmt_num(_choose_nice_step(span, target_bins=12, candidates=[2, 4, 6, 8, 10]))
+            if v == "HGT":
+                return _fmt_num(_choose_nice_step(span, target_bins=12, candidates=[20, 30, 40, 60, 80, 120, 160]))
+            if v in ("TMP", "DPT", "TMAX", "TMIN", "APTMP"):
+                return _fmt_num(_choose_nice_step(span, target_bins=11, candidates=[1, 2, 3, 4, 5, 6]))
+            return _fmt_num(_choose_nice_step(span, target_bins=10))
+
+    if v in ("PRMSL", "MSLET", "PRES"):
+        return "4"
+    if v == "HGT":
+        if is_diff:
+            return "60"
+        if pmb is not None and pmb <= 350:
+            return "120"
+        if pmb is not None and pmb >= 800:
+            return "30"
+        return "60"
+    if v in ("TMP", "DPT", "TMAX", "TMIN", "APTMP"):
+        return "2" if is_diff else "4"
+    if v == "RH":
+        return "10"
+    return ""
+
+
+def _is_generic_auto_title(title: str) -> bool:
+    """Detects stale frontend placeholder titles like 'wxmaps.net 20261220 12Z +024h'."""
+    if not title or not title.strip():
+        return True
+    t = title.strip()
+    if re.fullmatch(r"wxmaps\.net\s+\d{8}\s+\d{2}Z\s*\+\d{2,3}h", t, re.IGNORECASE):
+        return True
+    return False
+
+
+def _axis_tick_commands(domain: dict) -> list[str]:
+    lon_span = abs(domain["lon_max"] - domain["lon_min"])
+    lat_span = abs(domain["lat_max"] - domain["lat_min"])
+
+    def _pick_tick(span, target=7):
+        for step in (0.5, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60):
+            if span / step <= target + 2:
+                return step
+        return 60
+
+    xint = _pick_tick(lon_span, target=8)
+    yint = _pick_tick(lat_span, target=6)
+    return [
+        f"'set xlint {_fmt_num(xint)}'",
+        f"'set ylint {_fmt_num(yint)}'",
+        "'set xlopts 90 4 0.105'",
+        "'set ylopts 90 4 0.105'",
+    ]
 
 
 def build_units_bar_gs(units_map: dict, date_ymd: str, run_hh: str, fhour: int) -> list:
@@ -922,18 +1556,18 @@ def build_units_bar_gs(units_map: dict, date_ymd: str, run_hh: str, fhour: int) 
         f"Init: {init_dt.strftime('%Y-%m-%d %HZ')} | "
         f"Valid: {valid_dt.strftime('%a %Y-%m-%d %HZ')} (+{fhour:03d}h)"
     )
-    text = f"GFS 0.25 | {unit_str} | {time_str}".replace("'", "")
+    text = f"NOAA GFS 0.25 | {unit_str} | {time_str}".replace("'", "")
 
-    if len(text) <= 84:
-        sx, sy = "0.088", "0.098"
-    elif len(text) <= 104:
-        sx, sy = "0.074", "0.084"
+    if len(text) <= 86:
+        sx, sy = "0.086", "0.096"
+    elif len(text) <= 106:
+        sx, sy = "0.072", "0.082"
     else:
-        text = text[:112] + "..."
-        sx, sy = "0.066", "0.076"
+        text = text[:114] + "..."
+        sx, sy = "0.064", "0.074"
 
     return [
-        "'set rgb 96 241 245 249'",
+        "'set rgb 96 244 247 250'",
         "'set line 96'",
         "'draw recf 0.15 0.04 9.15 0.34'",
         "'set line 98 1 2'",
@@ -1109,578 +1743,26 @@ def write_netcdf(nc_path: Path, grids: dict, lats: np.ndarray, lons: np.ndarray,
             var[0, :, :] = arr
 
 
-def _pressure_mb_from_level(level_short: str):
-    m = re.fullmatch(r"(\d+)mb", (level_short or "").strip(), re.IGNORECASE)
-    return int(m.group(1)) if m else None
-
-
-def resolve_palette_name(requested: str, var: str, level_short: str) -> str:
-    req = (requested or "auto").strip().lower()
-    v = (var or "").upper()
-    pmb = _pressure_mb_from_level(level_short)
-
-    # Fix common mismatches even when explicit palette was sent from UI
-    if v == "SNOD" and req in ("auto", "precip", "vvel"):
-        return "snow"
-    if v == "PRATE" and req in ("auto", "precip"):
-        return "precip_rate"
-    if v == "CIN" and req in ("auto", "cape"):
-        return "cin"
-    if req == "temp":
-        if pmb is not None and pmb <= 350:
-            return "temp_upper"
-        if pmb is not None and pmb <= 600:
-            return "temp_500"
-        if pmb is not None and pmb <= 850:
-            return "temp_850"
-        return "temp_2m"
-
-    if req != "auto":
-        return req
-
-    # Smart scientific auto-selection
-    if v in ACCUM_PRECIP_VARS:
-        return "precip"
-    if v == "PRATE":
-        return "precip_rate"
-    if v == "PWAT":
-        return "pwat"
-    if v == "SNOD":
-        return "snow"
-    if v == "WEASD":
-        return "snow_we"
-    if v == "DPT":
-        return "dpt"
-    if v in ("TMP", "TMAX", "TMIN", "APTMP", "TSOIL"):
-        if pmb is not None and pmb <= 350:
-            return "temp_upper"
-        if pmb is not None and pmb <= 600:
-            return "temp_500"
-        if pmb is not None and pmb <= 850:
-            return "temp_850"
-        return "temp_2m"
-    if v == "VVEL":
-        return "vvel"
-    if v == "RH":
-        return "rh"
-    if v in ("TCDC", "LCDC", "MCDC", "HCDC"):
-        return "cloud"
-    if v == "CAPE":
-        return "cape"
-    if v == "CIN":
-        return "cin"
-    if v in ("UGRD", "VGRD"):
-        return "wind_comp"
-    if v in ("GUST", "WIND", "WSPD"):
-        return "jet" if (pmb is not None and pmb <= 400) else "wind"
-    if v in ("PRMSL", "MSLET"):
-        return "mslp"
-    if v in ("REFC", "REFD"):
-        return "refl"
-    if v == "ABSV":
-        return "vort"
-    if v == "SPFH":
-        return "spfh"
-    if v == "VIS":
-        return "vis"
-    if v in ("LFTX", "4LFTX"):
-        return "li"
-    if v == "HLCY":
-        return "srh"
-    if v in ("DSWRF", "DLWRF", "USWRF", "ULWRF"):
-        return "rad"
-    return "auto"
-
-
-def palette_commands(palette: str) -> str:
-    if palette == "vvel":
-        # Omega (Pa/s): Negative = Ascent (Blue/Purple), Positive = Subsidence (Orange/Red)
-        return "\n".join([
-            "'set rgb 31  45  20 140'",
-            "'set rgb 32  25  75 205'",
-            "'set rgb 33  75 150 240'",
-            "'set rgb 34 165 215 255'",
-            "'set rgb 35 247 248 250'",
-            "'set rgb 36 255 220 150'",
-            "'set rgb 37 248 155  70'",
-            "'set rgb 38 225  75  40'",
-            "'set rgb 39 155  15  25'",
-            "'set clevs -2.0 -1.0 -0.5 -0.2 0.2 0.5 1.0 2.0'",
-            "'set ccols 31 32 33 34 35 36 37 38 39'",
-        ])
-
-    if palette in ("temp_2m", "temp"):
-        # Regular 4 deg C steps from -28 to +40 deg C (19 colors)
-        return "\n".join([
-            "'set rgb 20  70   0 115'",
-            "'set rgb 21 115  20 175'",
-            "'set rgb 22  55  35 195'",
-            "'set rgb 23  15  80 220'",
-            "'set rgb 24  30 135 245'",
-            "'set rgb 25  85 185 255'",
-            "'set rgb 26 165 225 255'",
-            "'set rgb 27 220 245 255'",
-            "'set rgb 28 215 248 215'",
-            "'set rgb 29 145 225 145'",
-            "'set rgb 30  65 190  75'",
-            "'set rgb 31 185 225  65'",
-            "'set rgb 32 255 235  60'",
-            "'set rgb 33 255 180  30'",
-            "'set rgb 34 250 115  20'",
-            "'set rgb 35 225  45  25'",
-            "'set rgb 36 175  10  30'",
-            "'set rgb 37 125   0  55'",
-            "'set rgb 38  80   0  55'",
-            "'set clevs -28 -24 -20 -16 -12 -8 -4 0 4 8 12 16 20 24 28 32 36 40'",
-            "'set ccols 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38'",
-        ])
-
-    if palette == "temp_850":
-        # Regular 4 deg C steps from -28 to +28 deg C (16 colors)
-        return "\n".join([
-            "'set rgb 20  70   0 115'",
-            "'set rgb 21 115  20 175'",
-            "'set rgb 22  55  35 195'",
-            "'set rgb 23  15  80 220'",
-            "'set rgb 24  30 135 245'",
-            "'set rgb 25  85 185 255'",
-            "'set rgb 26 165 225 255'",
-            "'set rgb 27 220 245 255'",
-            "'set rgb 28 215 248 215'",
-            "'set rgb 29 130 220 130'",
-            "'set rgb 30  65 185  75'",
-            "'set rgb 31 255 235  60'",
-            "'set rgb 32 255 170  25'",
-            "'set rgb 33 240  95  20'",
-            "'set rgb 34 200  25  25'",
-            "'set rgb 35 135   0  40'",
-            "'set clevs -28 -24 -20 -16 -12 -8 -4 0 4 8 12 16 20 24 28'",
-            "'set ccols 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35'",
-        ])
-
-    if palette == "temp_500":
-        # 500 hPa synoptic temperature: -48 to -4 deg C (4 deg C steps)
-        return "\n".join([
-            "'set rgb 21  70   0 115'",
-            "'set rgb 22 115  20 175'",
-            "'set rgb 23  60  40 200'",
-            "'set rgb 24  20  90 225'",
-            "'set rgb 25  50 150 245'",
-            "'set rgb 26 125 205 255'",
-            "'set rgb 27 195 240 235'",
-            "'set rgb 28 145 225 145'",
-            "'set rgb 29 225 235  80'",
-            "'set rgb 30 255 185  40'",
-            "'set rgb 31 245 110  25'",
-            "'set rgb 32 205  30  30'",
-            "'set rgb 33 135   0  35'",
-            "'set clevs -48 -44 -40 -36 -32 -28 -24 -20 -16 -12 -8 -4'",
-            "'set ccols 21 22 23 24 25 26 27 28 29 30 31 32 33'",
-        ])
-
-    if palette == "temp_upper":
-        # 300-200 hPa temperature: -72 to -28 deg C
-        return "\n".join([
-            "'set rgb 21  65   0 115'",
-            "'set rgb 22 105  20 175'",
-            "'set rgb 23  50  50 205'",
-            "'set rgb 24  20 105 230'",
-            "'set rgb 25  75 170 250'",
-            "'set rgb 26 155 220 255'",
-            "'set rgb 27 185 240 185'",
-            "'set rgb 28 240 235  90'",
-            "'set rgb 29 255 175  40'",
-            "'set rgb 30 235  90  25'",
-            "'set rgb 31 185  20  30'",
-            "'set rgb 32 120   0  40'",
-            "'set clevs -72 -68 -64 -60 -56 -52 -48 -44 -40 -36 -32'",
-            "'set ccols 21 22 23 24 25 26 27 28 29 30 31 32'",
-        ])
-
-    if palette == "dpt":
-        # Dewpoint (deg C): brown/dry -> green/humid -> tropical cyan/magenta
-        return "\n".join([
-            "'set rgb 21 155 105  60'",
-            "'set rgb 22 195 155 105'",
-            "'set rgb 23 230 205 160'",
-            "'set rgb 24 245 235 205'",
-            "'set rgb 25 215 245 205'",
-            "'set rgb 26 155 225 145'",
-            "'set rgb 27  85 195  95'",
-            "'set rgb 28  35 160  90'",
-            "'set rgb 29  20 135 135'",
-            "'set rgb 30  30 110 185'",
-            "'set rgb 31  95  75 195'",
-            "'set rgb 32 155  45 175'",
-            "'set clevs -20 -15 -10 -5 0 4 8 12 16 20 24'",
-            "'set ccols 21 22 23 24 25 26 27 28 29 30 31 32'",
-        ])
-
-    if palette == "precip":
-        # Accumulated Precipitation (mm): visible from 0.1 mm up to 100+ mm
-        return "\n".join([
-            "'set rgb 40 255 255 255'",
-            "'set rgb 41 220 244 255'",
-            "'set rgb 42 168 222 255'",
-            "'set rgb 43 105 182 255'",
-            "'set rgb 44  45 125 235'",
-            "'set rgb 45  35 175  85'",
-            "'set rgb 46 125 215  75'",
-            "'set rgb 47 250 230  55'",
-            "'set rgb 48 250 155  25'",
-            "'set rgb 49 230  55  35'",
-            "'set rgb 50 180  20  80'",
-            "'set rgb 51 140  20 175'",
-            "'set rgb 52  85  10 120'",
-            "'set clevs 0.1 0.5 1 2 5 10 15 25 40 60 80 100'",
-            "'set ccols 40 41 42 43 44 45 46 47 48 49 50 51 52'",
-        ])
-
-    if palette == "precip_rate":
-        # Hourly Precipitation Rate (mm/h) from PRATE * 3600
-        return "\n".join([
-            "'set rgb 40 255 255 255'",
-            "'set rgb 41 218 243 255'",
-            "'set rgb 42 158 216 255'",
-            "'set rgb 43  90 170 250'",
-            "'set rgb 44  35 115 230'",
-            "'set rgb 45  40 185  85'",
-            "'set rgb 46 150 225  65'",
-            "'set rgb 47 250 225  45'",
-            "'set rgb 48 250 140  20'",
-            "'set rgb 49 225  40  35'",
-            "'set rgb 50 175  20 115'",
-            "'set rgb 51 120  15 165'",
-            "'set clevs 0.1 0.3 0.6 1 2 4 7 12 20 35 50'",
-            "'set ccols 40 41 42 43 44 45 46 47 48 49 50 51'",
-        ])
-
-    if palette == "pwat":
-        # Precipitable Water (mm)
-        return "\n".join([
-            "'set rgb 41 245 235 215'",
-            "'set rgb 42 225 245 215'",
-            "'set rgb 43 175 230 185'",
-            "'set rgb 44 115 210 165'",
-            "'set rgb 45  55 180 160'",
-            "'set rgb 46  30 145 185'",
-            "'set rgb 47  35 100 205'",
-            "'set rgb 48  75  65 190'",
-            "'set rgb 49 135  45 175'",
-            "'set rgb 50 190  35 135'",
-            "'set rgb 51 130  15  80'",
-            "'set clevs 5 10 15 20 25 30 35 40 50 60'",
-            "'set ccols 41 42 43 44 45 46 47 48 49 50 51'",
-        ])
-
-    if palette == "snow":
-        # Snow depth (cm) from SNOD * 100
-        return "\n".join([
-            "'set rgb 70 255 255 255'",
-            "'set rgb 71 224 242 254'",
-            "'set rgb 72 165 216 255'",
-            "'set rgb 73  96 165 250'",
-            "'set rgb 74  37  99 235'",
-            "'set rgb 75  79  70 229'",
-            "'set rgb 76 124  58 237'",
-            "'set rgb 77 168  85 247'",
-            "'set rgb 78 192  38 211'",
-            "'set rgb 79 157  23  77'",
-            "'set rgb 80  95  10  50'",
-            "'set clevs 1 3 5 10 20 35 50 75 100 150'",
-            "'set ccols 70 71 72 73 74 75 76 77 78 79 80'",
-        ])
-
-    if palette == "snow_we":
-        # Snow Water Equivalent (mm = kg/m2)
-        return "\n".join([
-            "'set rgb 70 255 255 255'",
-            "'set rgb 71 224 242 254'",
-            "'set rgb 72 165 216 255'",
-            "'set rgb 73  96 165 250'",
-            "'set rgb 74  37  99 235'",
-            "'set rgb 75  99  62 212'",
-            "'set rgb 76 147  51 234'",
-            "'set rgb 77 192  38 211'",
-            "'set rgb 78 131  24  67'",
-            "'set clevs 2 5 10 20 35 50 75 100'",
-            "'set ccols 70 71 72 73 74 75 76 77 78'",
-        ])
-
-    if palette == "rh":
-        return "\n".join([
-            "'set rgb 50 245 225 185'",
-            "'set rgb 51 250 242 215'",
-            "'set rgb 52 232 248 215'",
-            "'set rgb 53 185 235 185'",
-            "'set rgb 54 125 215 165'",
-            "'set rgb 55  65 185 160'",
-            "'set rgb 56  30 145 170'",
-            "'set rgb 57  20 100 165'",
-            "'set rgb 58  15  55 135'",
-            "'set clevs 20 30 40 50 60 70 80 90'",
-            "'set ccols 50 51 52 53 54 55 56 57 58'",
-        ])
-
-    if palette == "cloud":
-        return "\n".join([
-            "'set rgb 50 255 255 255'",
-            "'set rgb 51 235 242 250'",
-            "'set rgb 52 205 218 232'",
-            "'set rgb 53 170 188 208'",
-            "'set rgb 54 135 155 180'",
-            "'set rgb 55 100 120 145'",
-            "'set rgb 56  65  82 105'",
-            "'set clevs 15 30 45 60 75 90'",
-            "'set ccols 50 51 52 53 54 55 56'",
-        ])
-
-    if palette == "cape":
-        return "\n".join([
-            "'set rgb 60 255 255 255'",
-            "'set rgb 61 225 248 220'",
-            "'set rgb 62 165 235 145'",
-            "'set rgb 63 245 240 105'",
-            "'set rgb 64 255 190  55'",
-            "'set rgb 65 250 125  30'",
-            "'set rgb 66 225  45  30'",
-            "'set rgb 67 175  20  95'",
-            "'set rgb 68 120  15 145'",
-            "'set clevs 100 250 500 1000 1500 2000 2500 3500'",
-            "'set ccols 60 61 62 63 64 65 66 67 68'",
-        ])
-
-    if palette == "cin":
-        # Negative J/kg convective inhibition
-        return "\n".join([
-            "'set rgb 60  80  20 115'",
-            "'set rgb 61 125  40 165'",
-            "'set rgb 62  70  85 195'",
-            "'set rgb 63  85 145 225'",
-            "'set rgb 64 145 195 245'",
-            "'set rgb 65 205 230 252'",
-            "'set rgb 66 235 245 255'",
-            "'set rgb 67 255 255 255'",
-            "'set clevs -400 -300 -200 -150 -100 -50 -25'",
-            "'set ccols 60 61 62 63 64 65 66 67'",
-        ])
-
-    if palette == "wind":
-        # Near-surface wind / gusts (m/s)
-        return "\n".join([
-            "'set rgb 60 255 255 255'",
-            "'set rgb 61 215 242 255'",
-            "'set rgb 62 145 215 250'",
-            "'set rgb 63  80 190 140'",
-            "'set rgb 64 185 225  70'",
-            "'set rgb 65 255 225  50'",
-            "'set rgb 66 255 150  25'",
-            "'set rgb 67 230  55  30'",
-            "'set rgb 68 180  20 105'",
-            "'set rgb 69 120  15 150'",
-            "'set clevs 4 8 12 16 20 25 30 35 45'",
-            "'set ccols 60 61 62 63 64 65 66 67 68 69'",
-        ])
-
-    if palette == "jet":
-        # Upper-level jet stream speed (m/s)
-        return "\n".join([
-            "'set rgb 60 255 255 255'",
-            "'set rgb 61 210 235 255'",
-            "'set rgb 62 135 195 250'",
-            "'set rgb 63  60 145 235'",
-            "'set rgb 64  50 185 125'",
-            "'set rgb 65 235 225  60'",
-            "'set rgb 66 250 145  25'",
-            "'set rgb 67 225  45  35'",
-            "'set rgb 68 175  25 135'",
-            "'set rgb 69 115  20 165'",
-            "'set clevs 20 30 40 50 60 70 80 90 100'",
-            "'set ccols 60 61 62 63 64 65 66 67 68 69'",
-        ])
-
-    if palette == "wind_comp":
-        # Diverging U/V wind component (m/s)
-        return "\n".join([
-            "'set rgb 31  30  40 155'",
-            "'set rgb 32  40  95 215'",
-            "'set rgb 33  95 160 245'",
-            "'set rgb 34 175 215 255'",
-            "'set rgb 35 247 248 250'",
-            "'set rgb 36 255 215 160'",
-            "'set rgb 37 250 150  75'",
-            "'set rgb 38 220  65  40'",
-            "'set rgb 39 145  15  30'",
-            "'set clevs -40 -25 -15 -5 5 15 25 40'",
-            "'set ccols 31 32 33 34 35 36 37 38 39'",
-        ])
-
-    if palette == "mslp":
-        # Mean sea level pressure (hPa)
-        return "\n".join([
-            "'set rgb 21  85  15 135'",
-            "'set rgb 22  55  45 195'",
-            "'set rgb 23  30 110 230'",
-            "'set rgb 24  95 180 250'",
-            "'set rgb 25 175 225 255'",
-            "'set rgb 26 235 248 235'",
-            "'set rgb 27 255 245 180'",
-            "'set rgb 28 255 205 105'",
-            "'set rgb 29 245 140  55'",
-            "'set rgb 30 215  65  35'",
-            "'set rgb 31 155  20  30'",
-            "'set clevs 970 980 990 996 1002 1008 1014 1020 1026 1034'",
-            "'set ccols 21 22 23 24 25 26 27 28 29 30 31'",
-        ])
-
-    if palette == "refl":
-        # NWS Radar Reflectivity (dBZ)
-        return "\n".join([
-            "'set rgb 40 255 255 255'",
-            "'set rgb 41 160 235 255'",
-            "'set rgb 42  65 195 250'",
-            "'set rgb 43  25 130 230'",
-            "'set rgb 44  45 215  75'",
-            "'set rgb 45  20 165  45'",
-            "'set rgb 46 250 235  45'",
-            "'set rgb 47 245 155  20'",
-            "'set rgb 48 230  35  25'",
-            "'set rgb 49 175  15  35'",
-            "'set rgb 50 220  50 220'",
-            "'set rgb 51 140  25 180'",
-            "'set clevs 5 10 15 20 25 30 35 40 45 50 55'",
-            "'set ccols 40 41 42 43 44 45 46 47 48 49 50 51'",
-        ])
-
-    if palette == "vort":
-        # Absolute Vorticity (1e-5 / s)
-        return "\n".join([
-            "'set rgb 31  70 130 225'",
-            "'set rgb 32 165 210 250'",
-            "'set rgb 33 250 250 250'",
-            "'set rgb 34 255 240 165'",
-            "'set rgb 35 255 195  85'",
-            "'set rgb 36 250 130  40'",
-            "'set rgb 37 225  55  30'",
-            "'set rgb 38 175  20  65'",
-            "'set rgb 39 115  15 110'",
-            "'set clevs -5 0 5 10 15 20 25 35'",
-            "'set ccols 31 32 33 34 35 36 37 38 39'",
-        ])
-
-    if palette == "spfh":
-        # Specific Humidity (g/kg)
-        return "\n".join([
-            "'set rgb 50 245 235 210'",
-            "'set rgb 51 220 245 205'",
-            "'set rgb 52 165 230 165'",
-            "'set rgb 53  95 205 150'",
-            "'set rgb 54  40 175 160'",
-            "'set rgb 55  25 135 185'",
-            "'set rgb 56  40  90 195'",
-            "'set rgb 57  95  55 185'",
-            "'set rgb 58 155  35 155'",
-            "'set clevs 1 2 4 6 8 10 14 18'",
-            "'set ccols 50 51 52 53 54 55 56 57 58'",
-        ])
-
-    if palette == "vis":
-        # Visibility (km) — red/fog at low visibility, white/clear at >15 km
-        return "\n".join([
-            "'set rgb 50 165  20  30'",
-            "'set rgb 51 225  65  35'",
-            "'set rgb 52 250 150  45'",
-            "'set rgb 53 255 220  95'",
-            "'set rgb 54 220 240 165'",
-            "'set rgb 55 215 240 252'",
-            "'set rgb 56 242 250 255'",
-            "'set rgb 57 255 255 255'",
-            "'set clevs 0.2 0.5 1 2 5 10 15'",
-            "'set ccols 50 51 52 53 54 55 56 57'",
-        ])
-
-    if palette == "li":
-        # Lifted Index (deg C) — negative = unstable (red/orange), positive = stable (blue)
-        return "\n".join([
-            "'set rgb 31 145  15  80'",
-            "'set rgb 32 215  35  35'",
-            "'set rgb 33 250 120  35'",
-            "'set rgb 34 255 205  75'",
-            "'set rgb 35 255 245 185'",
-            "'set rgb 36 225 245 255'",
-            "'set rgb 37 155 210 250'",
-            "'set rgb 38  85 160 235'",
-            "'set rgb 39  40 100 200'",
-            "'set clevs -8 -6 -4 -2 0 2 4 6'",
-            "'set ccols 31 32 33 34 35 36 37 38 39'",
-        ])
-
-    if palette == "srh":
-        # Storm Relative Helicity (m2/s2)
-        return "\n".join([
-            "'set rgb 60 255 255 255'",
-            "'set rgb 61 220 245 220'",
-            "'set rgb 62 150 225 145'",
-            "'set rgb 63 250 235  90'",
-            "'set rgb 64 255 165  40'",
-            "'set rgb 65 230  65  30'",
-            "'set rgb 66 175  20 100'",
-            "'set rgb 67 115  15 150'",
-            "'set clevs 50 100 150 200 300 400 500'",
-            "'set ccols 60 61 62 63 64 65 66 67'",
-        ])
-
-    if palette == "rad":
-        # Radiation flux (W/m2)
-        return "\n".join([
-            "'set rgb 60 245 248 252'",
-            "'set rgb 61 220 238 255'",
-            "'set rgb 62 175 225 245'",
-            "'set rgb 63 185 235 165'",
-            "'set rgb 64 250 235  95'",
-            "'set rgb 65 255 180  45'",
-            "'set rgb 66 245 105  25'",
-            "'set rgb 67 205  35  30'",
-            "'set rgb 68 140  15  35'",
-            "'set clevs 50 150 250 350 450 550 700 850'",
-            "'set ccols 60 61 62 63 64 65 66 67 68'",
-        ])
-
-    return ""
-
-
-def _default_contour_cint(var: str, level_short: str, is_diff: bool = False) -> str:
-    v = var.upper()
-    pmb = _pressure_mb_from_level(level_short)
-    if v in ("PRMSL", "MSLET", "PRES"):
-        return "4"
-    if v == "HGT":
-        if is_diff:
-            return "60"
-        if pmb is not None and pmb <= 350:
-            return "120"
-        if pmb is not None and pmb >= 800:
-            return "30"
-        return "60"
-    if v in ("TMP", "DPT", "TMAX", "TMIN", "APTMP"):
-        return "2" if is_diff else "4"
-    if v == "RH":
-        return "10"
-    return ""
-
-
 def generate_default_body(
     payload: dict,
     date_ymd: str,
     run_hh: str,
     fhour: int,
+    grids: dict | None = None,
+    lats: np.ndarray | None = None,
+    lons: np.ndarray | None = None,
+    domain: dict | None = None,
     fields_meta: dict | None = None,
-) -> str:
+) -> tuple[str, dict]:
+    grids = grids or {}
     fields_meta = fields_meta or {}
+    domain = domain or {"lat_min": -90, "lat_max": 90, "lon_min": -180, "lon_max": 180}
+
     primary = payload.get("primary", {})
     p_var = primary.get("var", "VVEL").upper()
     p_lvl = source_level_from_any(primary.get("level", "700_mb"))
     p_short = short_level_from_source(p_lvl)
+    pmb = _pressure_mb_from_level(p_short)
 
     if p_var in ("WIND", "WSPD"):
         u_gname = grads_var_name("UGRD", p_lvl)
@@ -1688,91 +1770,216 @@ def generate_default_body(
         p_gname = f"WIND_{p_short}"
         p_expr = f"mag({u_gname},{v_gname})"
         p_unit = "m/s"
+        if u_gname in grids and v_gname in grids:
+            u_a, v_a = grids[u_gname], grids[v_gname]
+            raw_speed = np.where(
+                (np.abs(u_a + 9999.0) > 1.0) & (np.abs(v_a + 9999.0) > 1.0),
+                np.hypot(u_a, v_a),
+                -9999.0,
+            ).astype(np.float32)
+            p_valid = _extract_domain_valid_array(raw_speed, lats, lons, domain, lambda x: x)
+        else:
+            p_valid = np.array([], dtype=np.float64)
     else:
         p_gname = grads_var_name(p_var, p_lvl)
-        p_expr, p_unit, _ = get_standard_transform(p_var, p_gname, fields_meta.get(p_gname))
+        p_expr, p_unit, p_conv = get_standard_transform(p_var, p_gname, fields_meta.get(p_gname))
+        p_valid = (
+            _extract_domain_valid_array(grids[p_gname], lats, lons, domain, p_conv)
+            if p_gname in grids
+            else np.array([], dtype=np.float64)
+        )
 
-    pal_name = resolve_palette_name(primary.get("palette", "auto"), p_var, p_short)
-    pal = palette_commands(pal_name)
+    pal_cmds, clevs, style_note = compute_smart_palette(
+        p_var, p_short, primary.get("palette", "auto"), p_valid
+    )
+
+    stats = {}
+    if p_valid.size > 0:
+        stats = {
+            "min": round(float(np.min(p_valid)), 2),
+            "max": round(float(np.max(p_valid)), 2),
+            "mean": round(float(np.mean(p_valid)), 2),
+            "unit": p_unit,
+        }
 
     lines = [
-        "'set parea 0.85 10.35 1.32 7.78'",
+        "'set parea 0.78 10.42 1.38 7.52'",
+        *_axis_tick_commands(domain),
         "'set gxout shaded'",
-        pal,
+        pal_cmds,
         f"'d {p_expr}'",
         f"'run cbarn.gs {p_unit}'",
     ]
 
     overlay = payload.get("overlay", {})
-    mode = overlay.get("mode", "none")
+    mode = (overlay.get("mode") or "none").lower()
     overlay_label = ""
-    if mode == "contour" and overlay.get("var"):
+
+    # Auto-add classic meteorological reference contours when user didn't pick another overlay
+    if mode == "none":
+        if p_var == "HGT" and len(clevs) >= 2:
+            step = clevs[1] - clevs[0]
+            lines.extend([
+                "'set gxout contour'",
+                f"'set cint {_fmt_num(step)}'",
+                "'set ccolor 90'",
+                "'set cthick 4'",
+                "'set clopts 90 4 0.095'",
+                "'set clab masked'",
+                f"'d {p_expr}'",
+            ])
+        elif p_var in ("PRMSL", "MSLET"):
+            cint = _compute_smart_cint(p_var, p_short, p_valid, is_diff=False)
+            lines.extend([
+                "'set gxout contour'",
+                f"'set cint {cint}'",
+                "'set ccolor 90'",
+                "'set cthick 4'",
+                "'set clopts 90 4 0.095'",
+                "'set clab masked'",
+                f"'d {p_expr}'",
+            ])
+        elif p_var in ("TMP", "TMAX", "TMIN") and (pmb is None or pmb >= 700) and p_valid.size > 0:
+            if float(np.min(p_valid)) < 0.0 < float(np.max(p_valid)):
+                lines.extend([
+                    "'set gxout contour'",
+                    "'set clevs 0'",
+                    "'set ccolor 90'",
+                    "'set cstyle 2'",
+                    "'set cthick 6'",
+                    "'set clopts 90 5 0.10'",
+                    "'set clab masked'",
+                    f"'d {p_expr}'",
+                ])
+
+    elif mode == "contour" and overlay.get("var"):
         o_var = overlay["var"].upper()
         o_lvl = source_level_from_any(overlay.get("level", "500_mb"))
         o_short = short_level_from_source(o_lvl)
         o_gname = grads_var_name(o_var, o_lvl)
-        o_expr, o_unit, _ = get_standard_transform(o_var, o_gname, fields_meta.get(o_gname))
-        overlay_label = f" + {o_gname} ({o_unit})"
-        cint = str(overlay.get("cint") or "").strip() or _default_contour_cint(o_var, o_short, is_diff=False)
+        o_expr, o_unit, o_conv = get_standard_transform(o_var, o_gname, fields_meta.get(o_gname))
+        o_valid = (
+            _extract_domain_valid_array(grids[o_gname], lats, lons, domain, o_conv)
+            if o_gname in grids
+            else np.array([], dtype=np.float64)
+        )
+        o_human = f"{human_level_label(o_short)} {VAR_DISPLAY_NAMES.get(o_var, o_var)}"
+        overlay_label = f" + {o_human} ({o_unit})"
+        user_cint = str(overlay.get("cint") or "").strip()
+        cint = user_cint or _compute_smart_cint(o_var, o_short, o_valid, is_diff=False)
+
         lines.append("'set gxout contour'")
         if cint:
             lines.append(f"'set cint {cint}'")
-        lines.append("'set rgb 85 35 35 35'")
+        lines.append("'set rgb 85 20 24 32'")
         lines.append("'set ccolor 85'")
-        lines.append("'set cthick 4'")
+        lines.append("'set cthick 5'")
+        lines.append("'set clopts 85 5 0.095'")
         lines.append("'set clab masked'")
         lines.append(f"'d {o_expr}'")
+
     elif mode == "diff" and overlay.get("var_a") and overlay.get("var_b"):
         a_var = overlay["var_a"].upper()
         b_var = overlay["var_b"].upper()
         a_lvl = source_level_from_any(overlay["level_a"])
         b_lvl = source_level_from_any(overlay["level_b"])
         a_short = short_level_from_source(a_lvl)
+        b_short = short_level_from_source(b_lvl)
         a_name = grads_var_name(a_var, a_lvl)
         b_name = grads_var_name(b_var, b_lvl)
+
         if a_var in ("TMP", "DPT", "TMAX", "TMIN", "APTMP"):
             d_unit = "deg C"
             diff_expr = f"{a_name} - {b_name}"
+            diff_scale = 1.0
         elif a_var in ("PRMSL", "MSLET", "PRES"):
             d_unit = "hPa"
             diff_expr = f"({a_name} - {b_name}) / 100.0"
+            diff_scale = 0.01
         else:
             _, d_unit, _ = get_standard_transform(a_var, a_name, fields_meta.get(a_name))
             diff_expr = f"{a_name} - {b_name}"
-        overlay_label = f" + {a_name}-{b_name} ({d_unit})"
-        cint = str(overlay.get("cint") or "").strip() or _default_contour_cint(a_var, a_short, is_diff=True)
+            diff_scale = 1.0
+
+        if a_name in grids and b_name in grids:
+            a_arr, b_arr = grids[a_name], grids[b_name]
+            d_arr = np.where(
+                (np.abs(a_arr + 9999.0) > 1.0) & (np.abs(b_arr + 9999.0) > 1.0),
+                (a_arr - b_arr) * diff_scale,
+                -9999.0,
+            ).astype(np.float32)
+            d_valid = _extract_domain_valid_array(d_arr, lats, lons, domain, lambda x: x)
+        else:
+            d_valid = np.array([], dtype=np.float64)
+
+        overlay_label = f" + {a_var}({a_short}-{b_short}) ({d_unit})"
+        user_cint = str(overlay.get("cint") or "").strip()
+        cint = user_cint or _compute_smart_cint(a_var, a_short, d_valid, is_diff=True)
+
         lines.extend([
             "'set gxout contour'",
             f"'set cint {cint}'" if cint else "",
-            "'set rgb 85 125 25 25'",
+            "'set rgb 85 145 24 28'",
             "'set ccolor 85'",
-            "'set cthick 4'",
+            "'set cthick 5'",
+            "'set clopts 85 5 0.095'",
             "'set clab masked'",
             f"'d {diff_expr}'",
         ])
+
     elif mode == "barbs":
         b_lvl = source_level_from_any(overlay.get("level") or p_lvl)
         u_b = grads_var_name("UGRD", b_lvl)
         v_b = grads_var_name("VGRD", b_lvl)
         b_short = short_level_from_source(b_lvl)
-        overlay_label = f" + Wind Barbs ({b_short}, kt)"
+        lon_span = max(5.0, abs(domain["lon_max"] - domain["lon_min"]))
+        skip_n = max(2, min(10, int(round(lon_span / 12.0))))
+        overlay_label = f" + Wind Barbs ({human_level_label(b_short)}, kt)"
         lines.extend([
             "'set gxout barb'",
-            "'set ccolor 1'",
+            "'set ccolor 90'",
             "'set cthick 3'",
-            f"'d skip({u_b}*1.94384,3,3);skip({v_b}*1.94384,3,3)'",
+            "'set digsiz 0.045'",
+            f"'d skip({u_b}*1.94384,{skip_n},{skip_n});skip({v_b}*1.94384,{skip_n},{skip_n})'",
         ])
 
+    # Crisp publication-grade 2-line header (ignores stale generic frontend titles)
     init_dt = datetime.strptime(f"{date_ymd}{run_hh}", "%Y%m%d%H").replace(tzinfo=timezone.utc)
     valid_dt = init_dt + timedelta(hours=fhour)
-    default_title = (
-        f"GFS 0.25 | {p_gname} ({p_unit}){overlay_label} | "
-        f"Valid {valid_dt.strftime('%Y-%m-%d %HZ')} (+{fhour:03d}h)"
-    )
-    title = payload.get("title") or default_title
-    safe_title = title.replace("'", "")
-    lines.append(f"'draw title {safe_title}'")
-    return "\n".join([ln for ln in lines if ln])
+    var_pretty = VAR_DISPLAY_NAMES.get(p_var, p_var)
+    lvl_pretty = human_level_label(p_short)
+    raw_user_title = (payload.get("title") or "").strip()
+
+    if _is_generic_auto_title(raw_user_title):
+        main_title = f"{lvl_pretty} {var_pretty} [{p_unit}]{overlay_label}"
+    else:
+        main_title = raw_user_title
+
+    sub_parts = [
+        "GFS 0.25",
+        f"Init: {init_dt.strftime('%Y-%m-%d %HZ')}",
+        f"Valid: {valid_dt.strftime('%a %Y-%m-%d %HZ')} (+{fhour:03d}h)",
+    ]
+    if stats:
+        sub_parts.append(f"Min: {_fmt_num(stats['min'])} / Max: {_fmt_num(stats['max'])} {p_unit}")
+    if style_note:
+        sub_parts.append(style_note)
+
+    safe_main = main_title.replace("'", "")[:98]
+    safe_sub = " | ".join(sub_parts).replace("'", "")[:125]
+    main_sz = "0.175 0.195" if len(safe_main) <= 58 else "0.145 0.165"
+    sub_sz = "0.105 0.118" if len(safe_sub) <= 95 else "0.090 0.102"
+
+    lines.extend([
+        "'set string 90 c 6 0'",
+        f"'set strsiz {main_sz}'",
+        f"'draw string 5.60 8.12 {safe_main}'",
+        "'set string 91 c 4 0'",
+        f"'set strsiz {sub_sz}'",
+        f"'draw string 5.60 7.78 {safe_sub}'",
+    ])
+
+    return "\n".join([ln for ln in lines if ln]), stats
 
 
 def main():
@@ -1800,10 +2007,17 @@ def main():
     init_dt = datetime.strptime(f"{date_ymd}{run_hh}", "%Y%m%d%H").replace(tzinfo=timezone.utc)
     valid_dt = init_dt + timedelta(hours=fhour)
 
+    raw_title = (payload.get("title") or "").strip()
+    meta_title = (
+        f"wxmaps.net {date_ymd} {run_hh}Z +{fhour:03d}h"
+        if _is_generic_auto_title(raw_title)
+        else raw_title
+    )
+
     meta = {
         "id": job_id,
         "status": "error",
-        "title": payload.get("title") or f"wxmaps.net {date_ymd} {run_hh}Z +{fhour:03d}h",
+        "title": meta_title,
         "date": date_ymd,
         "run": run_hh,
         "hour": fhour,
@@ -1813,6 +2027,7 @@ def main():
         "custom_script": bool(payload.get("custom_script")),
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "point": None,
+        "stats": None,
         "grads_log": "",
         "script_body": "",
         "error": "",
@@ -1874,7 +2089,7 @@ def main():
                     needed.add((p_var, p_lvl))
 
                 overlay = payload.get("overlay", {})
-                ov_mode = overlay.get("mode", "none")
+                ov_mode = (overlay.get("mode") or "none").lower()
                 if ov_mode == "contour" and overlay.get("var"):
                     needed.add((overlay["var"].upper(), source_level_from_any(overlay.get("level", "500_mb"))))
                 elif ov_mode == "diff" and overlay.get("var_a") and overlay.get("var_b"):
@@ -1905,7 +2120,23 @@ def main():
                 fields_meta[gname] = fmeta
 
             if not custom_body:
-                body_gs = generate_default_body(payload, date_ymd, run_hh, fhour, fields_meta)
+                body_gs, stats = generate_default_body(
+                    payload,
+                    date_ymd,
+                    run_hh,
+                    fhour,
+                    grids=grids,
+                    lats=lats,
+                    lons=lons,
+                    domain=domain,
+                    fields_meta=fields_meta,
+                )
+                if stats:
+                    meta["stats"] = stats
+                if _is_generic_auto_title(raw_title):
+                    p_var_u = (payload.get("primary", {}).get("var") or "VVEL").upper()
+                    p_lvl_s = short_level_from_source(source_level_from_any(payload.get("primary", {}).get("level", "700_mb")))
+                    meta["title"] = f"{human_level_label(p_lvl_s)} {VAR_DISPLAY_NAMES.get(p_var_u, p_var_u)} â€” GFS {date_ymd} {run_hh}Z +{fhour:03d}h"
 
             for gname in grids:
                 var_code = gname.split("_", 1)[0]
@@ -1931,6 +2162,7 @@ def main():
 
         (work_dir / "cbarn.gs").write_text(CBARN_GS, encoding="utf-8")
 
+        # Refined publication cartography: crisp dark charcoal coasts, subtle gray borders & dotted grid
         header = "\n".join([
             "'reinit'",
             "'set display color white'",
@@ -1938,15 +2170,18 @@ def main():
             "'sdfopen data.nc'",
             f"'set lat {domain['lat_min']} {domain['lat_max']}'",
             f"'set lon {domain['lon_min']} {domain['lon_max']}'",
+            "'set rgb 90  22  28  38'",
+            "'set rgb 91  72  84  98'",
+            "'set rgb 92 178 188 200'",
             "'set mpdset hires'",
             "'set poli on'",
             "'set mpdraw on'",
-            "'set map 1 1 9'",
-            "'set mpt 0 1 1 9'",
-            "'set mpt 1 1 1 7'",
+            "'set map 90 1 5'",
+            "'set mpt 0 90 1 5'",
+            "'set mpt 1 91 1 3'",
             "'set mpt 2 off'",
             "'set grads off'",
-            "'set grid on 3 15'",
+            "'set grid on 5 92'",
         ])
 
         has_custom_bar = bool(cmp_cfg or clim_cfg or ("draw recf 0.15 0.04" in body_gs))
@@ -1965,7 +2200,7 @@ def main():
             "'set string 98 c 6 0'",
             "'set strsiz 0.14 0.16'",
             "'draw string 10.10 0.19 wxmaps.net'",
-            "'gxprint plot.png x1200 y850 white'",
+            "'gxprint plot.png x1600 y1120 white'",
             "'quit'",
         ])
         (work_dir / "plot.gs").write_text(f"{header}\n\n{cmp_header}{body_gs}\n\n{footer}\n", encoding="utf-8")
