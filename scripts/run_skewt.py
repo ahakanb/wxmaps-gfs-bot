@@ -63,6 +63,16 @@ def normalize_hour(hour_val) -> int:
     return h
 
 
+def _to_scalar(val) -> float:
+    """Safely extracts a Python float from MetPy Quantity / 0D or 1D NumPy arrays."""
+    if val is None:
+        return float("nan")
+    if hasattr(val, "magnitude"):
+        val = val.magnitude
+    arr = np.atleast_1d(np.asarray(val, dtype=np.float64))
+    return float(arr[0]) if arr.size > 0 else float("nan")
+
+
 def fetch_point_grib(ymd: str, run_hh: str, fhr: int, lat: float, lon: float, work_dir: Path) -> Path:
     lon_min = max(-180.0, lon - 0.5)
     lon_max = min(360.0, lon + 0.5)
@@ -78,6 +88,8 @@ def fetch_point_grib(ymd: str, run_hh: str, fhr: int, lat: float, lon: float, wo
         ("var_HGT", "on"),
         ("var_PRES", "on"),
         ("lev_surface", "on"),
+        ("lev_2_m_above_ground", "on"),
+        ("lev_10_m_above_ground", "on"),
     ]
     for p in PRESSURE_LEVELS:
         params.append((f"lev_{p}_mb", "on"))
@@ -112,7 +124,7 @@ def fetch_point_grib(ymd: str, run_hh: str, fhr: int, lat: float, lon: float, wo
 
 def extract_profile_from_grib(grib_path: Path, target_lat: float, target_lon: float):
     profile = {p: {} for p in PRESSURE_LEVELS}
-    sfc_pres = None
+    sfc = {}
     grid_lat = target_lat
     grid_lon = target_lon
 
@@ -122,7 +134,11 @@ def extract_profile_from_grib(grib_path: Path, target_lat: float, target_lon: fl
             if gid is None:
                 break
             try:
-                short_name = str(eccodes.codes_get(gid, "shortName"))
+                try:
+                    eccodes.codes_set(gid, "missingValue", -9999.0)
+                except Exception:
+                    pass
+                short_name = str(eccodes.codes_get(gid, "shortName")).lower()
                 type_of_level = str(eccodes.codes_get(gid, "typeOfLevel"))
                 level = int(eccodes.codes_get(gid, "level"))
                 ni = int(eccodes.codes_get(gid, "Ni"))
@@ -149,11 +165,28 @@ def extract_profile_from_grib(grib_path: Path, target_lat: float, target_lon: fl
                 ilat = int(np.argmin(np.abs(lats - target_lat)))
                 ilon = int(np.argmin(np.abs(lons - target_lon)))
                 val = float(vals[ilat, ilon])
+                if not np.isfinite(val) or abs(val + 9999.0) < 1.0 or abs(val) > 1e15:
+                    continue
+
                 grid_lat = float(lats[ilat])
                 grid_lon = float(lons[ilon])
 
-                if type_of_level == "surface" and short_name in ("sp", "pres"):
-                    sfc_pres = val / 100.0  # hPa
+                if type_of_level == "surface":
+                    if short_name in ("sp", "pres"):
+                        sfc["P"] = val / 100.0  # hPa
+                    elif short_name in ("orog", "gh", "hgt"):
+                        sfc["HGT"] = val
+                elif type_of_level == "heightAboveGround":
+                    if level == 2:
+                        if short_name in ("2t", "t", "tmp"):
+                            sfc["T"] = val - 273.15
+                        elif short_name in ("2r", "r", "rh"):
+                            sfc["RH"] = max(1.0, min(100.0, val))
+                    elif level == 10:
+                        if short_name in ("10u", "u", "ugrd"):
+                            sfc["U"] = val
+                        elif short_name in ("10v", "v", "vgrd"):
+                            sfc["V"] = val
                 elif type_of_level == "isobaricInhPa" and level in profile:
                     if short_name in ("t", "tmp"):
                         profile[level]["T"] = val - 273.15
@@ -168,18 +201,54 @@ def extract_profile_from_grib(grib_path: Path, target_lat: float, target_lon: fl
             finally:
                 eccodes.codes_release(gid)
 
+    # Preserve model 1000/500 hPa heights for thickness even over elevated terrain
+    raw_z1000 = profile.get(1000, {}).get("HGT", np.nan)
+    raw_z500 = profile.get(500, {}).get("HGT", np.nan)
+
     p_list, t_list, rh_list, u_list, v_list, z_list = [], [], [], [], [], []
-    for p in PRESSURE_LEVELS:
-        if sfc_pres is not None and p > sfc_pres + 5.0:
+    sfc_pres = sfc.get("P")
+    has_full_sfc = (
+        sfc_pres is not None
+        and 450.0 <= sfc_pres <= 1085.0
+        and all(k in sfc for k in ("T", "RH", "U", "V"))
+    )
+
+    # Collect valid isobaric levels strictly above the surface
+    iso_rows = []
+    for p_lvl in PRESSURE_LEVELS:
+        if has_full_sfc and p_lvl >= sfc_pres - 3.0:
             continue
-        rec = profile[p]
+        elif (not has_full_sfc) and sfc_pres is not None and p_lvl > sfc_pres + 5.0:
+            continue
+        rec = profile[p_lvl]
         if all(k in rec for k in ("T", "RH", "U", "V", "HGT")):
-            p_list.append(float(p))
-            t_list.append(rec["T"])
-            rh_list.append(rec["RH"])
-            u_list.append(rec["U"])
-            v_list.append(rec["V"])
-            z_list.append(rec["HGT"])
+            iso_rows.append((float(p_lvl), rec["T"], rec["RH"], rec["U"], rec["V"], rec["HGT"]))
+
+    if has_full_sfc:
+        if "HGT" in sfc:
+            sfc_hgt = float(sfc["HGT"])
+        elif iso_rows:
+            # Hydrostatic fallback (~8.3 m/hPa near surface)
+            p_next, t_next, _, _, _, z_next = iso_rows[0]
+            t_mean_k = 0.5 * (sfc["T"] + t_next) + 273.15
+            sfc_hgt = float(z_next - (287.05 * t_mean_k / 9.80665) * math.log(sfc_pres / p_next))
+        else:
+            sfc_hgt = 0.0
+
+        p_list.append(float(sfc_pres))
+        t_list.append(float(sfc["T"]))
+        rh_list.append(float(sfc["RH"]))
+        u_list.append(float(sfc["U"]))
+        v_list.append(float(sfc["V"]))
+        z_list.append(sfc_hgt)
+
+    for p_lvl, t_val, rh_val, u_val, v_val, z_val in iso_rows:
+        p_list.append(p_lvl)
+        t_list.append(t_val)
+        rh_list.append(rh_val)
+        u_list.append(u_val)
+        v_list.append(v_val)
+        z_list.append(z_val)
 
     if len(p_list) < 6:
         raise RuntimeError("Yeterli basinc seviyesi bulunamadi.")
@@ -193,6 +262,7 @@ def extract_profile_from_grib(grib_path: Path, target_lat: float, target_lon: fl
         np.array(z_list) * units.meter,
         grid_lat,
         grid_lon,
+        {"raw_z1000": raw_z1000, "raw_z500": raw_z500, "has_true_sfc": has_full_sfc},
     )
 
 
@@ -217,9 +287,7 @@ def find_zero_level(p_arr, t_arr):
 
 def fmt_val(v, fmt="{:.0f}", suffix=""):
     try:
-        if v is None:
-            return "N/A"
-        f = float(v)
+        f = _to_scalar(v)
         if not np.isfinite(f):
             return "N/A"
         return fmt.format(f) + suffix
@@ -227,16 +295,57 @@ def fmt_val(v, fmt="{:.0f}", suffix=""):
         return "N/A"
 
 
+def compute_hodograph_range(u_vals: np.ndarray, v_vals: np.ndarray) -> tuple[int, int]:
+    """Computes dynamic hodograph component_range and grid increment so jet winds never clip."""
+    finite_u = u_vals[np.isfinite(u_vals)]
+    finite_v = v_vals[np.isfinite(v_vals)]
+    if finite_u.size == 0 and finite_v.size == 0:
+        return 60, 20
+    max_comp = float(max(
+        np.max(np.abs(finite_u)) if finite_u.size else 0.0,
+        np.max(np.abs(finite_v)) if finite_v.size else 0.0,
+    ))
+    comp_range = max(60, int(math.ceil((max_comp + 12.0) / 20.0) * 20))
+    increment = 20 if comp_range <= 100 else (30 if comp_range <= 150 else 40)
+    return comp_range, increment
+
+
+def resolve_marker_positions(markers: list[tuple[float, str, str]], min_log_gap: float = 0.078) -> list[tuple[float, float, str, str]]:
+    """
+    Prevents overlapping text labels on the right side of the Skew-T diagram.
+    Returns list of (true_p, display_p, label, color).
+    """
+    valid = [
+        (float(pv), lbl, col)
+        for pv, lbl, col in markers
+        if np.isfinite(pv) and 115.0 <= pv <= 1035.0
+    ]
+    if not valid:
+        return []
+    # Sort from highest altitude (lowest pressure) to lowest altitude (highest pressure)
+    valid.sort(key=lambda item: item[0])
+    placed = []
+    last_log_p = -1e9
+    for true_p, lbl, col in valid:
+        disp_log = math.log(true_p)
+        if disp_log - last_log_p < min_log_gap:
+            disp_log = last_log_p + min_log_gap
+        disp_p = min(1035.0, math.exp(disp_log))
+        last_log_p = math.log(disp_p)
+        placed.append((true_p, disp_p, lbl, col))
+    return placed
+
+
 def plot_skewt_meted(
     p, T, rh, u, v, z,
     location_name: str, grid_lat: float, grid_lon: float,
-    ymd: str, run_hh: str, fhr: int, out_png: Path
+    ymd: str, run_hh: str, fhr: int, out_png: Path,
+    extra_meta: dict | None = None,
 ):
+    extra_meta = extra_meta or {}
     Td = dewpoint_from_relative_humidity(T, rh)
     u_kt = u.to("knots")
     v_kt = v.to("knots")
-    wspd_kt = wind_speed(u_kt, v_kt)
-    wdir_deg = wind_direction(u_kt, v_kt)
 
     # Wet-bulb temperature
     try:
@@ -246,7 +355,7 @@ def plot_skewt_meted(
 
     # Surface-based parcel
     sb_prof = parcel_profile(p, T[0], Td[0]).to("degC")
-    sb_lcl_p, sb_lcl_t = lcl(p[0], T[0], Td[0])
+    sb_lcl_p, _ = lcl(p[0], T[0], Td[0])
     try:
         sb_lfc_p, _ = lfc(p, T, Td, sb_prof)
     except Exception:
@@ -273,13 +382,13 @@ def plot_skewt_meted(
         ml_lcl_p = ml_lfc_p = ml_el_p = np.nan * units.hPa
         ml_cape, ml_cin = np.nan * units("J/kg"), np.nan * units("J/kg")
 
-    # Indices
+    # Indices (NumPy 2.0-safe scalar extraction)
     try:
-        li_sb = float(lifted_index(p, T, sb_prof).to("delta_degC").m)
+        li_sb = _to_scalar(lifted_index(p, T, sb_prof).to("delta_degC"))
     except Exception:
         li_sb = np.nan
     try:
-        li_ml = float(lifted_index(p, T, ml_prof).to("delta_degC").m) if ml_prof is not None else np.nan
+        li_ml = _to_scalar(lifted_index(p, T, ml_prof).to("delta_degC")) if ml_prof is not None else np.nan
     except Exception:
         li_ml = np.nan
 
@@ -292,37 +401,45 @@ def plot_skewt_meted(
     k_index = (t850 - t500) + td850 - (t700 - td700) if all(np.isfinite([t850, t500, td850, t700, td700])) else np.nan
     total_totals = (t850 - t500) + (td850 - t500) if all(np.isfinite([t850, td850, t500])) else np.nan
 
-    # SWEAT index
+    # SWEAT index (strict finite guard when 850 hPa is underground)
     try:
         u850 = interp_at_p(p, u_kt.m, 850.0)
         v850 = interp_at_p(p, v_kt.m, 850.0)
         u500 = interp_at_p(p, u_kt.m, 500.0)
         v500 = interp_at_p(p, v_kt.m, 500.0)
-        f8 = math.hypot(u850, v850)
-        f5 = math.hypot(u500, v500)
-        d8 = (math.degrees(math.atan2(-u850, -v850)) + 360.0) % 360.0
-        d5 = (math.degrees(math.atan2(-u500, -v500)) + 360.0) % 360.0
-        s_term = 0.0
-        if 130 <= d8 <= 250 and 210 <= d5 <= 310 and (d5 - d8) > 0 and f8 >= 15 and f5 >= 15:
-            s_term = 125.0 * (math.sin(math.radians(d5 - d8)) + 0.2)
-        sweat = 12.0 * max(td850, 0.0) + 20.0 * max(total_totals - 49.0, 0.0) + 2.0 * f8 + f5 + s_term
+        if all(np.isfinite([td850, total_totals, u850, v850, u500, v500])):
+            f8 = math.hypot(u850, v850)
+            f5 = math.hypot(u500, v500)
+            d8 = (math.degrees(math.atan2(-u850, -v850)) + 360.0) % 360.0
+            d5 = (math.degrees(math.atan2(-u500, -v500)) + 360.0) % 360.0
+            s_term = 0.0
+            if 130 <= d8 <= 250 and 210 <= d5 <= 310 and (d5 - d8) > 0 and f8 >= 15 and f5 >= 15:
+                s_term = 125.0 * (math.sin(math.radians(d5 - d8)) + 0.2)
+            sweat = 12.0 * max(td850, 0.0) + 20.0 * max(total_totals - 49.0, 0.0) + 2.0 * f8 + f5 + s_term
+        else:
+            sweat = np.nan
     except Exception:
         sweat = np.nan
 
     # 0-6 km Bulk Shear & BRN
+    z_agl = (z - z[0]).to("meter")
+    z_agl_m = z_agl.m
     try:
-        z_agl = (z - z[0]).to("meter")
         su, sv = bulk_shear(p, u, v, height=z_agl, depth=6000 * units.meter)
-        shear6_ms = float(np.hypot(su.to("m/s").m, sv.to("m/s").m))
-        shear6_kt = float(np.hypot(su.to("knots").m, sv.to("knots").m))
+        shear6_ms = float(np.hypot(_to_scalar(su.to("m/s")), _to_scalar(sv.to("m/s"))))
+        shear6_kt = float(np.hypot(_to_scalar(su.to("knots")), _to_scalar(sv.to("knots"))))
         brn_shear = 0.5 * (shear6_ms ** 2)
-        brn = float(sb_cape.to("J/kg").m) / brn_shear if brn_shear > 0.5 else np.nan
+        brn = _to_scalar(sb_cape.to("J/kg")) / brn_shear if brn_shear > 0.5 else np.nan
     except Exception:
         shear6_kt = brn_shear = brn = np.nan
 
-    # Thickness 1000-500 hPa
+    # Thickness 1000-500 hPa (uses extrapolated model 1000 hPa height over elevated terrain)
     z1000 = interp_at_p(p, z.to("meter").m, 1000.0)
     z500 = interp_at_p(p, z.to("meter").m, 500.0)
+    if not np.isfinite(z1000):
+        z1000 = float(extra_meta.get("raw_z1000", np.nan))
+    if not np.isfinite(z500):
+        z500 = float(extra_meta.get("raw_z500", np.nan))
     thickness = (z500 - z1000) if np.isfinite(z1000) and np.isfinite(z500) else np.nan
 
     # Freezing level & Wet-bulb 0 level
@@ -331,50 +448,72 @@ def plot_skewt_meted(
 
     # Precipitable water & surface moisture
     try:
-        pwat_mm = float(precipitable_water(p, Td).to("mm").m)
+        pwat_mm = _to_scalar(precipitable_water(p, Td).to("mm"))
     except Exception:
         pwat_mm = np.nan
 
-    mr0 = float(mixing_ratio_from_relative_humidity(p[0], T[0], rh[0]).to("g/kg").m)
-    sh0 = float(specific_humidity_from_mixing_ratio(mr0 * units("g/kg")).to("g/kg").m)
-    vp0 = float(vapor_pressure(p[0], mr0 * units("g/kg")).to("hPa").m)
-    theta0 = float(potential_temperature(p[0], T[0]).to("K").m)
-    thetae0 = float(equivalent_potential_temperature(p[0], T[0], Td[0]).to("K").m)
+    mr0 = _to_scalar(mixing_ratio_from_relative_humidity(p[0], T[0], rh[0]).to("g/kg"))
+    sh0 = _to_scalar(specific_humidity_from_mixing_ratio(mr0 * units("g/kg")).to("g/kg"))
+    vp0 = _to_scalar(vapor_pressure(p[0], mr0 * units("g/kg")).to("hPa"))
+    theta0 = _to_scalar(potential_temperature(p[0], T[0]).to("K"))
+    thetae0 = _to_scalar(equivalent_potential_temperature(p[0], T[0], Td[0]).to("K"))
+    sfc_p_val = _to_scalar(p[0].to("hPa"))
+    sfc_z_val = _to_scalar(z[0].to("meter"))
 
-    # --- FIGURE LAYOUT (MetEd Skew-T Style) ---
-    fig = plt.figure(figsize=(13.5, 9.6), dpi=120, facecolor="white")
+    # --- FIGURE LAYOUT (MetEd Skew-T Style with Clean 2-Line Header) ---
+    fig = plt.figure(figsize=(13.6, 9.8), dpi=130, facecolor="white")
     gs = gridspec.GridSpec(
         2, 2,
-        width_ratios=[2.15, 1.0],
-        height_ratios=[1.0, 1.95],
-        left=0.055, right=0.985, top=0.935, bottom=0.06,
-        wspace=0.08, hspace=0.08,
+        width_ratios=[2.12, 1.0],
+        height_ratios=[1.05, 1.95],
+        left=0.055, right=0.985, top=0.912, bottom=0.058,
+        wspace=0.09, hspace=0.09,
     )
 
-    # Title bar
-    valid_dt = datetime.strptime(f"{ymd}{run_hh}", "%Y%m%d%H") + timedelta(hours=fhr)
-    loc_label = f"{location_name} ({grid_lat:.2f}°, {grid_lon:.2f}°)" if location_name else f"Point ({grid_lat:.2f}°, {grid_lon:.2f}°)"
+    # Non-overlapping 2-line header
+    init_dt = datetime.strptime(f"{ymd}{run_hh}", "%Y%m%d%H")
+    valid_dt = init_dt + timedelta(hours=fhr)
+    loc_clean = (location_name[:58] + "...") if len(location_name) > 61 else location_name
+    loc_label = f"{loc_clean} ({grid_lat:.2f}°, {grid_lon:.2f}°)" if loc_clean else f"Point ({grid_lat:.2f}°, {grid_lon:.2f}°)"
+    sfc_note = f"Sfc: {sfc_p_val:.0f} hPa ({sfc_z_val:.0f} m)" if extra_meta.get("has_true_sfc") else f"Base: {sfc_p_val:.0f} hPa"
+
     fig.text(
-        0.055, 0.962,
-        f"wxmaps.net | Skew-T Log-P Sounding — {loc_label}",
-        fontsize=13, fontweight="bold", color="#0f2a47",
+        0.055, 0.964,
+        f"Skew-T Log-P Sounding — {loc_label}",
+        fontsize=12.8, fontweight="bold", color="#0f2a47", ha="left",
     )
     fig.text(
-        0.985, 0.962,
-        f"GFS 0.25° {ymd} {run_hh}Z +{fhr:03d}h | Valid: {valid_dt.strftime('%Y-%m-%d %H:%M')} UTC",
-        fontsize=10.5, color="#334155", ha="right",
+        0.985, 0.964,
+        "wxmaps.net",
+        fontsize=11.5, fontweight="bold", color="#0f2a47", ha="right",
+    )
+    fig.text(
+        0.055, 0.936,
+        f"NOAA GFS 0.25° | Init: {init_dt.strftime('%Y-%m-%d %H:%M')} UTC | "
+        f"Valid: {valid_dt.strftime('%a %Y-%m-%d %H:%M')} UTC (+{fhr:03d}h) | {sfc_note}",
+        fontsize=9.6, color="#475569", ha="left",
     )
 
     # 1) SKEW-T (Left spanning both rows)
     skew = SkewT(fig, rotation=45, subplot=gs[:, 0])
     skew.ax.set_facecolor("white")
-    skew.plot(p, T, color="#dc2626", linewidth=2.6, label="Temperature")
-    skew.plot(p, Td, color="#15803d", linewidth=2.6, label="Dewpoint")
+
+    # Subtle CAPE / CIN shading when convective energy is present
+    sb_cape_val = _to_scalar(sb_cape.to("J/kg"))
+    if np.isfinite(sb_cape_val) and sb_cape_val > 10.0:
+        try:
+            skew.shade_cape(p, T, sb_prof, color="#fecaca", alpha=0.35)
+            skew.shade_cin(p, T, sb_prof, Td, color="#bfdbfe", alpha=0.30)
+        except Exception:
+            pass
+
+    skew.plot(p, T, color="#dc2626", linewidth=2.5, label="Temperature")
+    skew.plot(p, Td, color="#15803d", linewidth=2.5, label="Dewpoint")
     if Tw is not None:
-        skew.plot(p, Tw, color="#2563eb", linewidth=1.6, label="Wet-Bulb")
-    skew.plot(p, sb_prof, color="#6b7280", linewidth=2.0, linestyle="-", label="SB Parcel")
+        skew.plot(p, Tw, color="#2563eb", linewidth=1.5, label="Wet-Bulb")
+    skew.plot(p, sb_prof, color="#6b7280", linewidth=1.9, linestyle="-", label="SB Parcel")
     if ml_prof is not None:
-        skew.plot(p, ml_prof, color="#6b7280", linewidth=1.7, linestyle="--", label="ML Parcel")
+        skew.plot(p, ml_prof, color="#6b7280", linewidth=1.6, linestyle="--", label="ML Parcel")
 
     # Background reference lines (MetEd colors)
     skew.plot_dry_adiabats(t0=np.arange(-40, 200, 10) * units.degC, color="#f5c96b", alpha=0.65, linewidth=0.9)
@@ -384,63 +523,86 @@ def plot_skewt_meted(
     # Wind barbs on the right edge
     skew.plot_barbs(p, u_kt, v_kt, xloc=1.02, length=6.0, linewidth=0.8, color="#1e293b")
 
-    # Axis limits & styling
-    skew.ax.set_ylim(1050, 100)
-    skew.ax.set_xlim(-45, 50)
+    # Dynamic axis limits for high-pressure or extreme thermal regimes
+    y_bot = max(1050, int(math.ceil((sfc_p_val + 15.0) / 25.0) * 25)) if np.isfinite(sfc_p_val) else 1050
+    t_sfc_c = _to_scalar(T[0].to("degC"))
+    x_min = min(-45, int(math.floor((t_sfc_c - 15.0) / 5.0) * 5)) if np.isfinite(t_sfc_c) and t_sfc_c < -32 else -45
+    x_max = max(50, int(math.ceil((t_sfc_c + 12.0) / 5.0) * 5)) if np.isfinite(t_sfc_c) and t_sfc_c > 42 else 50
+
+    skew.ax.set_ylim(y_bot, 100)
+    skew.ax.set_xlim(x_min, x_max)
     skew.ax.set_yticks([1000, 925, 850, 700, 600, 500, 400, 300, 200, 100])
     skew.ax.set_yticklabels(["1000", "925", "850", "700", "600", "500", "400", "300", "200", "100"], fontsize=9, fontweight="bold")
     skew.ax.set_ylabel("Pressure (hPa)", fontsize=9.5, fontweight="bold", color="#0f2a47")
     skew.ax.set_xlabel("Temperature (°C)", fontsize=9.5, fontweight="bold", color="#0f2a47")
     skew.ax.grid(True, which="major", color="#cbd5e1", linewidth=0.6)
 
-    # Level markers inside Skew-T right side
-    def add_lvl_marker(p_val, label, color="#1e293b"):
-        try:
-            pv = float(p_val.to("hPa").m) if hasattr(p_val, "to") else float(p_val)
-            if np.isfinite(pv) and 110 <= pv <= 1020:
-                skew.ax.annotate(
-                    f"{pv:.0f} mb {label} —",
-                    xy=(0.97, pv), xycoords=("axes fraction", "data"),
-                    ha="right", va="center", fontsize=7.8, fontweight="bold", color=color,
-                    bbox=dict(boxstyle="square,pad=0.05", fc="white", ec="none", alpha=0.75),
-                )
-        except Exception:
-            pass
+    # Anti-overlap level markers on the right side of the Skew-T (all standardized to hPa)
+    raw_markers = [
+        (_to_scalar(sb_lcl_p.to("hPa") if hasattr(sb_lcl_p, "to") else sb_lcl_p), "(LCL)", "#0f172a"),
+        (_to_scalar(sb_lfc_p.to("hPa") if hasattr(sb_lfc_p, "to") else sb_lfc_p), "(LFC)", "#0f172a"),
+        (_to_scalar(sb_el_p.to("hPa") if hasattr(sb_el_p, "to") else sb_el_p), "(EL)", "#0f172a"),
+        (_to_scalar(frz_p), "(0°C)", "#0284c7"),
+        (_to_scalar(wb0_p), "(WB 0°)", "#1d4ed8"),
+    ]
+    for true_p, disp_p, lbl, col in resolve_marker_positions(raw_markers):
+        skew.ax.annotate(
+            f"{true_p:.0f} hPa {lbl}",
+            xy=(0.985, true_p), xycoords=("axes fraction", "data"),
+            xytext=(0.955, disp_p), textcoords=("axes fraction", "data"),
+            ha="right", va="center", fontsize=7.6, fontweight="bold", color=col,
+            arrowprops=dict(arrowstyle="-", color=col, lw=0.8, alpha=0.85),
+            bbox=dict(boxstyle="square,pad=0.06", fc="white", ec="none", alpha=0.8),
+        )
 
-    add_lvl_marker(sb_lcl_p, "(LCL)", "#0f172a")
-    add_lvl_marker(sb_lfc_p, "(LFC)", "#0f172a")
-    add_lvl_marker(sb_el_p, "(EL)", "#0f172a")
-    add_lvl_marker(frz_p, "(0°C)", "#0284c7")
-    add_lvl_marker(wb0_p, "(WB 0°)", "#1d4ed8")
-
-    # 2) HODOGRAPH (Top Right)
+    # 2) HODOGRAPH (Top Right — Dynamic Range + Exact Interpolated Altitude Dots)
     ax_hod = fig.add_subplot(gs[0, 1])
-    h = Hodograph(ax_hod, component_range=75)
-    h.add_grid(increment=20, color="#cbd5e1", linewidth=0.8)
-    h.plot(u_kt, v_kt, color="#64748b", linewidth=1.6)
-    # Highlight 1, 3, 6 km dots
-    z_agl_m = (z - z[0]).to("meter").m
-    for km, col in [(1000, "#2563eb"), (3000, "#16a34a"), (6000, "#f59e0b")]:
-        idx = int(np.argmin(np.abs(z_agl_m - km)))
-        ax_hod.scatter(u_kt.m[idx], v_kt.m[idx], color=col, s=28, zorder=5, edgecolors="#0f172a", linewidths=0.7)
-    ax_hod.set_title("Hodograph (kt)  [Blue: 1km, Green: 3km, Orange: 6km]", fontsize=8.5, fontweight="bold", color="#0f2a47", pad=4)
+    comp_range, hod_inc = compute_hodograph_range(u_kt.m, v_kt.m)
+    h = Hodograph(ax_hod, component_range=comp_range)
+    h.add_grid(increment=hod_inc, color="#cbd5e1", linewidth=0.8)
+
+    # Color-coded hodograph by altitude (0-3km blue, 3-6km green, 6-9km orange, >9km slate)
+    u_m = u_kt.m
+    v_m = v_kt.m
+    try:
+        h.plot_colormapped(
+            u_kt, v_kt, z_agl,
+            intervals=np.array([0, 3000, 6000, 9000, 30000]) * units.meter,
+            colors=["#2563eb", "#16a34a", "#f59e0b", "#64748b"],
+            linewidth=1.8,
+        )
+    except Exception:
+        h.plot(u_kt, v_kt, color="#64748b", linewidth=1.7)
+
+    # Interpolate exact 1, 3, 6 km AGL wind points on the hodograph
+    if len(z_agl_m) >= 2 and np.all(np.diff(z_agl_m) > -50.0):
+        order = np.argsort(z_agl_m)
+        z_s, u_s, v_s = z_agl_m[order], u_m[order], v_m[order]
+        for km, col in [(1000.0, "#2563eb"), (3000.0, "#16a34a"), (6000.0, "#f59e0b")]:
+            if z_s[0] <= km <= z_s[-1]:
+                ui = float(np.interp(km, z_s, u_s))
+                vi = float(np.interp(km, z_s, v_s))
+                ax_hod.scatter(ui, vi, color=col, s=30, zorder=6, edgecolors="#0f172a", linewidths=0.7)
+
+    ax_hod.set_title("Hodograph (kt)  [Blue: 1km, Green: 3km, Orange: 6km]", fontsize=8.2, fontweight="bold", color="#0f2a47", pad=4)
     ax_hod.tick_params(labelsize=7.5)
 
-    # 3) INDICES TABLE (Bottom Right — MetEd Style)
+    # 3) INDICES TABLE (Bottom Right — MetEd Style, Standardized hPa)
     ax_tbl = fig.add_subplot(gs[1, 1])
     ax_tbl.axis("off")
 
     rows = [
-        ("EL", fmt_val(sb_el_p.to("hPa").m if hasattr(sb_el_p, "to") else sb_el_p, "{:.0f}", " mb")),
-        ("EL (mixed)", fmt_val(ml_el_p.to("hPa").m if hasattr(ml_el_p, "to") else ml_el_p, "{:.0f}", " mb")),
-        ("LFC", fmt_val(sb_lfc_p.to("hPa").m if hasattr(sb_lfc_p, "to") else sb_lfc_p, "{:.0f}", " mb")),
-        ("LFC (mixed)", fmt_val(ml_lfc_p.to("hPa").m if hasattr(ml_lfc_p, "to") else ml_lfc_p, "{:.0f}", " mb")),
-        ("LCL", fmt_val(sb_lcl_p.to("hPa").m if hasattr(sb_lcl_p, "to") else sb_lcl_p, "{:.0f}", " mb")),
-        ("LCL (mixed)", fmt_val(ml_lcl_p.to("hPa").m if hasattr(ml_lcl_p, "to") else ml_lcl_p, "{:.0f}", " mb")),
-        ("SBCAPE", fmt_val(sb_cape.to("J/kg").m, "{:.0f}", " J/kg")),
-        ("MLCAPE", fmt_val(ml_cape.to("J/kg").m if hasattr(ml_cape, "to") else ml_cape, "{:.0f}", " J/kg")),
-        ("CIN", fmt_val(sb_cin.to("J/kg").m, "{:.0f}", " J/kg")),
-        ("MLCIN", fmt_val(ml_cin.to("J/kg").m if hasattr(ml_cin, "to") else ml_cin, "{:.0f}", " J/kg")),
+        ("Surface Pressure", fmt_val(sfc_p_val, "{:.0f}", " hPa")),
+        ("EL", fmt_val(sb_el_p.to("hPa") if hasattr(sb_el_p, "to") else sb_el_p, "{:.0f}", " hPa")),
+        ("EL (mixed)", fmt_val(ml_el_p.to("hPa") if hasattr(ml_el_p, "to") else ml_el_p, "{:.0f}", " hPa")),
+        ("LFC", fmt_val(sb_lfc_p.to("hPa") if hasattr(sb_lfc_p, "to") else sb_lfc_p, "{:.0f}", " hPa")),
+        ("LFC (mixed)", fmt_val(ml_lfc_p.to("hPa") if hasattr(ml_lfc_p, "to") else ml_lfc_p, "{:.0f}", " hPa")),
+        ("LCL", fmt_val(sb_lcl_p.to("hPa") if hasattr(sb_lcl_p, "to") else sb_lcl_p, "{:.0f}", " hPa")),
+        ("LCL (mixed)", fmt_val(ml_lcl_p.to("hPa") if hasattr(ml_lcl_p, "to") else ml_lcl_p, "{:.0f}", " hPa")),
+        ("SBCAPE", fmt_val(sb_cape.to("J/kg"), "{:.0f}", " J/kg")),
+        ("MLCAPE", fmt_val(ml_cape.to("J/kg") if hasattr(ml_cape, "to") else ml_cape, "{:.0f}", " J/kg")),
+        ("CIN", fmt_val(sb_cin.to("J/kg"), "{:.0f}", " J/kg")),
+        ("MLCIN", fmt_val(ml_cin.to("J/kg") if hasattr(ml_cin, "to") else ml_cin, "{:.0f}", " J/kg")),
         ("Bulk Richardson Num.", fmt_val(brn, "{:.0f}")),
         ("BRN Shear", fmt_val(brn_shear, "{:.0f}", " m²/s²")),
         ("Shear 0–6 km", fmt_val(shear6_kt, "{:.0f}", " kt")),
@@ -450,8 +612,8 @@ def plot_skewt_meted(
         ("Total Totals", fmt_val(total_totals, "{:.0f}")),
         ("SWEAT", fmt_val(sweat, "{:.0f}")),
         ("Thickness (1000-500)", fmt_val(thickness, "{:.0f}", " m")),
-        ("Wet-Bulb 0°", fmt_val(wb0_p, "{:.0f}", " mb")),
-        ("Freezing Lvl", fmt_val(frz_p, "{:.0f}", " mb")),
+        ("Wet-Bulb 0°", fmt_val(wb0_p, "{:.0f}", " hPa")),
+        ("Freezing Lvl", fmt_val(frz_p, "{:.0f}", " hPa")),
         ("Precipitable Water", fmt_val(pwat_mm, "{:.1f}", " mm")),
         ("Relative Humidity", fmt_val(rh[0].m, "{:.1f}", " %")),
         ("Mixing Ratio", fmt_val(mr0, "{:.2f}", " g/kg")),
@@ -468,8 +630,8 @@ def plot_skewt_meted(
         cellLoc="right",
     )
     table.auto_set_font_size(False)
-    table.set_fontsize(8.0)
-    table.scale(1.0, 1.04)
+    table.set_fontsize(7.8)
+    table.scale(1.0, 1.01)
 
     for (r, c), cell in table.get_celld().items():
         cell.set_edgecolor("#cbd5e1")
@@ -492,13 +654,14 @@ def plot_skewt_meted(
         fontsize=10, fontweight="bold", color="#0f2a47", ha="right",
     )
 
-    fig.savefig(out_png, dpi=120, facecolor="white")
+    fig.savefig(out_png, dpi=130, facecolor="white")
     plt.close(fig)
 
     return {
-        "SBCAPE": fmt_val(sb_cape.to("J/kg").m, "{:.0f}", " J/kg"),
-        "MLCAPE": fmt_val(ml_cape.to("J/kg").m if hasattr(ml_cape, "to") else ml_cape, "{:.0f}", " J/kg"),
-        "LCL": fmt_val(sb_lcl_p.to("hPa").m if hasattr(sb_lcl_p, "to") else sb_lcl_p, "{:.0f}", " hPa"),
+        "SurfacePressure": fmt_val(sfc_p_val, "{:.0f}", " hPa"),
+        "SBCAPE": fmt_val(sb_cape.to("J/kg"), "{:.0f}", " J/kg"),
+        "MLCAPE": fmt_val(ml_cape.to("J/kg") if hasattr(ml_cape, "to") else ml_cape, "{:.0f}", " J/kg"),
+        "LCL": fmt_val(sb_lcl_p.to("hPa") if hasattr(sb_lcl_p, "to") else sb_lcl_p, "{:.0f}", " hPa"),
         "PWAT": fmt_val(pwat_mm, "{:.1f}", " mm"),
     }
 
@@ -542,9 +705,11 @@ def main():
 
     try:
         grib_path = fetch_point_grib(ymd, run_hh, fhr, lat, lon, work_dir)
-        p, T, rh, u, v, z, glat, glon = extract_profile_from_grib(grib_path, lat, lon)
+        p, T, rh, u, v, z, glat, glon, extra_meta = extract_profile_from_grib(grib_path, lat, lon)
         dst_png = out_dir / f"{job_id}.png"
-        summary = plot_skewt_meted(p, T, rh, u, v, z, loc_name, glat, glon, ymd, run_hh, fhr, dst_png)
+        summary = plot_skewt_meted(
+            p, T, rh, u, v, z, loc_name, glat, glon, ymd, run_hh, fhr, dst_png, extra_meta=extra_meta
+        )
         meta["status"] = "ok"
         meta["image"] = f"output/{job_id}.png"
         meta["summary"] = summary
