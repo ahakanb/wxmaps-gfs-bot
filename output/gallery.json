@@ -1,5 +1,22 @@
 [
   {
+    "id": "skw_309e9fa304a7",
+    "type": "skewt",
+    "card": null,
+    "region": "",
+    "location": "London, England, United Kingdom",
+    "lat": 51.51,
+    "lon": -0.13,
+    "title": "Skew-T Sounding \u2014 London, England, United Kingdom | 20261222 12Z +144h",
+    "date": "20261222",
+    "run": "12",
+    "hour": 144,
+    "image": "output/skw_309e9fa304a7.png",
+    "json": "output/skw_309e9fa304a7.json",
+    "custom_script": false,
+    "created_at": "2026-12-22T16:12:22Z"
+  },
+  {
     "id": "wxm_105d7d51486d",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_a3e774d0c91f.json",
     "custom_script": false,
     "created_at": "2026-12-18T09:48:03Z"
-  },
-  {
-    "id": "wxm_318198a1f181",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261218 06Z +024h",
-    "date": "20261218",
-    "run": "06",
-    "hour": 24,
-    "image": "output/wxm_318198a1f181.png",
-    "json": "output/wxm_318198a1f181.json",
-    "custom_script": false,
-    "created_at": "2026-12-18T09:42:41Z"
   }
 ]
