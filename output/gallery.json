@@ -1,5 +1,22 @@
 [
   {
+    "id": "syn_9ef27f4c9f16",
+    "type": "synoptic",
+    "card": 3,
+    "region": "af",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "24hr Precipitation (Africa) | 20261222 06Z +024h",
+    "date": "20261222",
+    "run": "06",
+    "hour": 24,
+    "image": "output/syn_9ef27f4c9f16.png",
+    "json": "output/syn_9ef27f4c9f16.json",
+    "custom_script": false,
+    "created_at": "2026-12-22T10:11:42Z"
+  },
+  {
     "id": "wxm_d106393f8b15",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_782221db82d7.json",
     "custom_script": true,
     "created_at": "2026-12-17T22:11:01Z"
-  },
-  {
-    "id": "wxm_a80029b3b897",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261216 12Z +012h",
-    "date": "20261216",
-    "run": "12",
-    "hour": 12,
-    "image": "output/wxm_a80029b3b897.png",
-    "json": "output/wxm_a80029b3b897.json",
-    "custom_script": true,
-    "created_at": "2026-12-17T21:26:52Z"
   }
 ]
