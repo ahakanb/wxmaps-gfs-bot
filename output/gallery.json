@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_47382b9d36da",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "700 hPa Vertical Velocity (Omega) \u00e2\u20ac\u201d GFS 20261222 12Z +024h",
+    "date": "20261222",
+    "run": "12",
+    "hour": 24,
+    "image": "output/wxm_47382b9d36da.png",
+    "json": "output/wxm_47382b9d36da.json",
+    "custom_script": false,
+    "created_at": "2026-12-22T20:13:18Z"
+  },
+  {
     "id": "skw_8aa060a19f38",
     "type": "skewt",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/syn_6cf0d1a7e424.json",
     "custom_script": false,
     "created_at": "2026-12-18T18:47:09Z"
-  },
-  {
-    "id": "syn_dd11afa63a6c",
-    "type": "synoptic",
-    "card": 8,
-    "region": "euro",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "sfdghjnjm",
-    "date": "20261218",
-    "run": "12",
-    "hour": 24,
-    "image": "output/syn_dd11afa63a6c.png",
-    "json": "output/syn_dd11afa63a6c.json",
-    "custom_script": false,
-    "created_at": "2026-12-18T18:30:52Z"
   }
 ]
