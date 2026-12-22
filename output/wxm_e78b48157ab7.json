@@ -1,0 +1,33 @@
+{
+  "id": "wxm_e78b48157ab7",
+  "status": "ok",
+  "title": "wxmaps.net 20261221 12Z +024h",
+  "date": "20261221",
+  "run": "12",
+  "hour": 24,
+  "valid_time": "2026-12-22T12:00:00Z",
+  "domain": {
+    "lat_min": 35.0,
+    "lat_max": 65.0,
+    "lon_min": -15.0,
+    "lon_max": 45.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-22T11:13:19Z",
+  "point": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set gxout shaded'\n'set rgb 40 255 255 255'\n'set rgb 41 220 244 255'\n'set rgb 42 168 222 255'\n'set rgb 43 105 182 255'\n'set rgb 44  45 125 235'\n'set rgb 45  35 175  85'\n'set rgb 46 125 215  75'\n'set rgb 47 250 230  55'\n'set rgb 48 250 155  25'\n'set rgb 49 230  55  35'\n'set rgb 50 180  20  80'\n'set rgb 51 140  20 175'\n'set rgb 52  85  10 120'\n'set clevs 0.1 0.5 1 2 5 10 15 25 40 60 80 100'\n'set ccols 40 41 42 43 44 45 46 47 48 49 50 51 52'\n'd APCP_sfc'\n'run cbarn.gs mm/6h'\n'draw title GFS 0.25 | APCP_sfc (mm/6h) | Valid 2026-12-22 12Z (+024h)'",
+  "error": "",
+  "units": {
+    "APCP_sfc": "mm/6h"
+  },
+  "grib_meta": {
+    "APCP_sfc": {
+      "step_range": "18-24",
+      "span_hours": 6,
+      "step_type": "accum"
+    }
+  },
+  "image": "output/wxm_e78b48157ab7.png"
+}
