@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_75e772417c78",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "700 hPa Vertical Velocity (Omega) \u00e2\u20ac\u201d GFS 20261222 18Z +024h",
+    "date": "20261222",
+    "run": "18",
+    "hour": 24,
+    "image": "output/wxm_75e772417c78.png",
+    "json": "output/wxm_75e772417c78.json",
+    "custom_script": false,
+    "created_at": "2026-12-23T00:56:59Z"
+  },
+  {
     "id": "wxm_3088720925ab",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/syn_374b5fe879a1.json",
     "custom_script": false,
     "created_at": "2026-12-18T19:48:02Z"
-  },
-  {
-    "id": "skw_31fb3e5e9223",
-    "type": "skewt",
-    "card": null,
-    "region": "",
-    "location": "Antalya, Antalya, Republic of T\u00fcrkiye",
-    "lat": 36.91,
-    "lon": 30.7,
-    "title": "Skew-T Sounding \u2014 Antalya, Antalya, Republic of T\u00fcrkiye | 20261218 12Z +024h",
-    "date": "20261218",
-    "run": "12",
-    "hour": 24,
-    "image": "output/skw_31fb3e5e9223.png",
-    "json": "output/skw_31fb3e5e9223.json",
-    "custom_script": false,
-    "created_at": "2026-12-18T19:46:04Z"
   }
 ]
