@@ -1,0 +1,39 @@
+{
+  "id": "wxm_0a28fd93af3c",
+  "status": "ok",
+  "title": "Surface Temperature \u00e2\u20ac\u201d GFS 20261222 12Z +144h",
+  "date": "20261223",
+  "run": "06",
+  "hour": 24,
+  "valid_time": "2026-12-24T06:00:00Z",
+  "domain": {
+    "lat_min": 35.0,
+    "lat_max": 65.0,
+    "lon_min": -15.0,
+    "lon_max": 45.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-23T15:10:18Z",
+  "point": null,
+  "stats": {
+    "min": -17.36,
+    "max": 19.02,
+    "mean": 5.82,
+    "unit": "deg C"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 10'\n'set ylint 5'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'set rgb 20  30 112 234'\n'set rgb 21  39 133 241'\n'set rgb 22  48 152 248'\n'set rgb 23  89 177 251'\n'set rgb 24 131 203 253'\n'set rgb 25 181 229 255'\n'set rgb 26 196 241 196'\n'set rgb 27 161 230 160'\n'set rgb 28 131 218 132'\n'set rgb 29 104 206 111'\n'set rgb 30  77 194  90'\n'set rgb 31  85 194  78'\n'set rgb 32 126 207  74'\n'set rgb 33 167 220  70'\n'set rgb 34 199 227  66'\n'set rgb 35 224 228  62'\n'set clevs -10 -8 -6 -4 -2 0 2 4 6 8 10 12 14 16 18'\n'set ccols 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35'\n'd TMIN_2m - 273.15'\n'run cbarn.gs deg C'\n'set gxout contour'\n'set clevs 0'\n'set ccolor 90'\n'set cstyle 2'\n'set cthick 6'\n'set clopts 90 5 0.10'\n'set clab masked'\n'd TMIN_2m - 273.15'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 Surface Temperature \u00e2\u20ac\u201d GFS 20261222 12Z +144h'\n'set string 91 c 4 0'\n'set strsiz 0.090 0.102'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-23 06Z | Valid: Thu 2026-12-24 06Z (+024h) | Min: -17.36 / Max: 19.02 deg C'",
+  "error": "",
+  "units": {
+    "TMIN_2m": "deg C"
+  },
+  "grib_meta": {
+    "TMIN_2m": {
+      "step_range": "18-24",
+      "span_hours": 6,
+      "step_type": "min"
+    }
+  },
+  "image": "output/wxm_0a28fd93af3c.png"
+}
