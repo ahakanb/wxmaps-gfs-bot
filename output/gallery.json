@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_3f17ca65afb3",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "MSL Mean Sea Level Pressure \u00e2\u20ac\u201d GFS 20261223 00Z +024h",
+    "date": "20261223",
+    "run": "00",
+    "hour": 24,
+    "image": "output/wxm_3f17ca65afb3.png",
+    "json": "output/wxm_3f17ca65afb3.json",
+    "custom_script": false,
+    "created_at": "2026-12-23T07:35:24Z"
+  },
+  {
     "id": "wxm_b06e75339ab0",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_257c8c6ed26b.json",
     "custom_script": false,
     "created_at": "2026-12-19T00:14:39Z"
-  },
-  {
-    "id": "wxm_f746a34c079f",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261218 18Z +024h",
-    "date": "20261218",
-    "run": "18",
-    "hour": 24,
-    "image": "output/wxm_f746a34c079f.png",
-    "json": "output/wxm_f746a34c079f.json",
-    "custom_script": false,
-    "created_at": "2026-12-18T23:32:08Z"
   }
 ]
