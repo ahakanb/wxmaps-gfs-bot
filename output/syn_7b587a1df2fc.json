@@ -1,0 +1,16 @@
+{
+  "id": "syn_7b587a1df2fc",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "500mb Heights & Vorticity (Africa) | 20261223 12Z +024h",
+  "card": 1,
+  "region": "af",
+  "date": "20261223",
+  "run": "12",
+  "hour": 24,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-23T17:14:40Z",
+  "error": "",
+  "image": "output/syn_7b587a1df2fc.png"
+}

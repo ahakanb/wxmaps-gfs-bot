@@ -1,5 +1,22 @@
 [
   {
+    "id": "syn_7b587a1df2fc",
+    "type": "synoptic",
+    "card": 1,
+    "region": "af",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "500mb Heights & Vorticity (Africa) | 20261223 12Z +024h",
+    "date": "20261223",
+    "run": "12",
+    "hour": 24,
+    "image": "output/syn_7b587a1df2fc.png",
+    "json": "output/syn_7b587a1df2fc.json",
+    "custom_script": false,
+    "created_at": "2026-12-23T17:14:40Z"
+  },
+  {
     "id": "wxm_3c14600c1d28",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_aabee11ba6bf.json",
     "custom_script": true,
     "created_at": "2026-12-19T01:50:30Z"
-  },
-  {
-    "id": "syn_52caccd44ea7",
-    "type": "synoptic",
-    "card": 1,
-    "region": "euro",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "500mb Heights & Vorticity (Europe) | 20261218 18Z +000h",
-    "date": "20261218",
-    "run": "18",
-    "hour": 0,
-    "image": "output/syn_52caccd44ea7.png",
-    "json": "output/syn_52caccd44ea7.json",
-    "custom_script": false,
-    "created_at": "2026-12-19T01:50:25Z"
   }
 ]
