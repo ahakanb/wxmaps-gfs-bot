@@ -1,5 +1,22 @@
 [
   {
+    "id": "syn_6cafd6bb6194",
+    "type": "synoptic",
+    "card": 1,
+    "region": "euro",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "500mb Heights & Vorticity (Europe) | 20261223 00Z +024h",
+    "date": "20261223",
+    "run": "00",
+    "hour": 24,
+    "image": "output/syn_6cafd6bb6194.png",
+    "json": "output/syn_6cafd6bb6194.json",
+    "custom_script": false,
+    "created_at": "2026-12-23T06:20:19Z"
+  },
+  {
     "id": "wxm_35516c8c6cad",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_4c3c53507278.json",
     "custom_script": false,
     "created_at": "2026-12-18T23:15:45Z"
-  },
-  {
-    "id": "skw_1605a5821278",
-    "type": "skewt",
-    "card": null,
-    "region": "",
-    "location": "Tel Aviv, Tel Aviv, Israel",
-    "lat": 32.08,
-    "lon": 34.78,
-    "title": "Skew-T Sounding \u2014 Tel Aviv, Tel Aviv, Israel | 20261218 12Z +000h",
-    "date": "20261218",
-    "run": "12",
-    "hour": 0,
-    "image": "output/skw_1605a5821278.png",
-    "json": "output/skw_1605a5821278.json",
-    "custom_script": false,
-    "created_at": "2026-12-18T20:06:47Z"
   }
 ]
