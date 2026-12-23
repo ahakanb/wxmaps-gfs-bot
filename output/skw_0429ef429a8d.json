@@ -1,0 +1,24 @@
+{
+  "id": "skw_0429ef429a8d",
+  "status": "ok",
+  "type": "skewt",
+  "title": "Skew-T Sounding \u2014 Presidente Prudente, Brasil | 20261223 12Z +024h",
+  "location": "Presidente Prudente, Brasil",
+  "lat": 22.12,
+  "lon": 51.39,
+  "date": "20261223",
+  "run": "12",
+  "hour": 24,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-23T20:08:26Z",
+  "error": "",
+  "image": "output/skw_0429ef429a8d.png",
+  "summary": {
+    "SurfacePressure": "1007 hPa",
+    "SBCAPE": "0 J/kg",
+    "MLCAPE": "0 J/kg",
+    "LCL": "730 hPa",
+    "PWAT": "8.1 mm"
+  }
+}
