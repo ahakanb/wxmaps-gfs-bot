@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_35516c8c6cad",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261222 18Z +024h",
+    "date": "20261222",
+    "run": "18",
+    "hour": 24,
+    "image": "output/wxm_35516c8c6cad.png",
+    "json": "output/wxm_35516c8c6cad.json",
+    "custom_script": true,
+    "created_at": "2026-12-23T00:57:36Z"
+  },
+  {
     "id": "wxm_75e772417c78",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/skw_1605a5821278.json",
     "custom_script": false,
     "created_at": "2026-12-18T20:06:47Z"
-  },
-  {
-    "id": "syn_374b5fe879a1",
-    "type": "synoptic",
-    "card": 2,
-    "region": "euro",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "SLP & 1000-500mb Thickness (Europe) | 20261209 00Z +020h",
-    "date": "20261209",
-    "run": "00",
-    "hour": 20,
-    "image": "output/syn_374b5fe879a1.png",
-    "json": "output/syn_374b5fe879a1.json",
-    "custom_script": false,
-    "created_at": "2026-12-18T19:48:02Z"
   }
 ]
