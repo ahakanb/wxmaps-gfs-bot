@@ -1497,13 +1497,66 @@ def _compute_smart_cint(var: str, level_short: str, valid_vals: np.ndarray, is_d
     return ""
 
 
-def _is_generic_auto_title(title: str) -> bool:
-    """Detects stale frontend placeholder titles like 'wxmaps.net 20261220 12Z +024h'."""
+def _sanitize_ascii_title(text: str) -> str:
+    """Converts common Unicode/mojibake punctuation to clean ASCII for GrADS & WordPress."""
+    if not text:
+        return ""
+    replacements = [
+        ("â€”", "-"),
+        ("â€“", "-"),
+        ("—", "-"),
+        ("–", "-"),
+        ("°", " deg"),
+        ("'", ""),
+    ]
+    out = text
+    for old, new in replacements:
+        out = out.replace(old, new)
+    out = re.sub(r"[^\x20-\x7E]", "", out)
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
+def _is_stale_or_auto_title(title: str, p_var: str = "", p_short: str = "") -> bool:
+    """
+    Detects auto-generated, stale 'Open in Editor', or mismatched preset titles
+    so a map NEVER displays the wrong variable or date (e.g. 'Surface Temperature' on 150 hPa TMP or 700 hPa VVEL).
+    """
     if not title or not title.strip():
         return True
-    t = title.strip()
-    if re.fullmatch(r"wxmaps\.net\s+\d{8}\s+\d{2}Z\s*\+\d{2,3}h", t, re.IGNORECASE):
+    t = _sanitize_ascii_title(title)
+    tl = t.lower()
+
+    # Old placeholder format: "wxmaps.net 20261220 12Z +024h"
+    if re.fullmatch(r"wxmaps\.net\s+\d{8}\s+\d{2}z\s*\+\d{1,3}h", tl):
         return True
+
+    # Auto-generated gallery/preset titles containing a GFS run stamp:
+    # e.g. "Surface Temperature - GFS 20261222 12Z +144h" or "GFS 0.25 | ..."
+    if re.search(r"\bgfs\b.*\b\d{8}\s+\d{2}z\s*\+\d{1,3}h\b", tl):
+        return True
+    if tl.startswith("gfs 0.25 |") or tl.startswith("wxmaps.net"):
+        return True
+
+    # Known preset titles left over after user changed variable/level in Builder
+    pv = (p_var or "").upper()
+    ps = (p_short or "").lower()
+    if pv:
+        if "surface temperature" in tl or "2m temperature" in tl:
+            if pv != "TMP" or ps not in ("2m", "sfc"):
+                return True
+        if "vertical velocity" in tl and pv != "VVEL":
+            return True
+        if ("precip" in tl or "rain" in tl) and pv not in ("APCP", "ACPCP", "NCPCP", "PRATE", "PWAT"):
+            return True
+        if "geopotential" in tl and pv != "HGT":
+            return True
+        if "snow" in tl and pv not in ("SNOD", "WEASD"):
+            return True
+        if "cape" in tl and pv != "CAPE":
+            return True
+        if ("mslp" in tl or "sea level pressure" in tl) and pv not in ("PRMSL", "MSLET"):
+            return True
+
     return False
 
 
@@ -1950,10 +2003,10 @@ def generate_default_body(
     lvl_pretty = human_level_label(p_short)
     raw_user_title = (payload.get("title") or "").strip()
 
-    if _is_generic_auto_title(raw_user_title):
+    if _is_stale_or_auto_title(raw_user_title, p_var, p_short):
         main_title = f"{lvl_pretty} {var_pretty} [{p_unit}]{overlay_label}"
     else:
-        main_title = raw_user_title
+        main_title = _sanitize_ascii_title(raw_user_title)
 
     sub_parts = [
         "GFS 0.25",
@@ -1965,8 +2018,8 @@ def generate_default_body(
     if style_note:
         sub_parts.append(style_note)
 
-    safe_main = main_title.replace("'", "")[:98]
-    safe_sub = " | ".join(sub_parts).replace("'", "")[:125]
+    safe_main = _sanitize_ascii_title(main_title)[:98]
+    safe_sub = _sanitize_ascii_title(" | ".join(sub_parts))[:125]
     main_sz = "0.175 0.195" if len(safe_main) <= 58 else "0.145 0.165"
     sub_sz = "0.105 0.118" if len(safe_sub) <= 95 else "0.090 0.102"
 
@@ -2010,8 +2063,8 @@ def main():
     raw_title = (payload.get("title") or "").strip()
     meta_title = (
         f"wxmaps.net {date_ymd} {run_hh}Z +{fhour:03d}h"
-        if _is_generic_auto_title(raw_title)
-        else raw_title
+        if _is_stale_or_auto_title(raw_title)
+        else _sanitize_ascii_title(raw_title)
     )
 
     meta = {
@@ -2133,10 +2186,10 @@ def main():
                 )
                 if stats:
                     meta["stats"] = stats
-                if _is_generic_auto_title(raw_title):
-                    p_var_u = (payload.get("primary", {}).get("var") or "VVEL").upper()
-                    p_lvl_s = short_level_from_source(source_level_from_any(payload.get("primary", {}).get("level", "700_mb")))
-                    meta["title"] = f"{human_level_label(p_lvl_s)} {VAR_DISPLAY_NAMES.get(p_var_u, p_var_u)} â€” GFS {date_ymd} {run_hh}Z +{fhour:03d}h"
+                p_var_u = (payload.get("primary", {}).get("var") or "VVEL").upper()
+                p_lvl_s = short_level_from_source(source_level_from_any(payload.get("primary", {}).get("level", "700_mb")))
+                if _is_stale_or_auto_title(raw_title, p_var_u, p_lvl_s):
+                    meta["title"] = f"{human_level_label(p_lvl_s)} {VAR_DISPLAY_NAMES.get(p_var_u, p_var_u)} - GFS {date_ymd} {run_hh}Z +{fhour:03d}h"
 
             for gname in grids:
                 var_code = gname.split("_", 1)[0]
