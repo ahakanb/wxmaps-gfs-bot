@@ -1,0 +1,23 @@
+{
+  "id": "wxm_c7f011fc8ff1",
+  "status": "error",
+  "title": "wxmaps.net 20261224 12Z +024h",
+  "date": "20261224",
+  "run": "12",
+  "hour": 24,
+  "valid_time": "2026-12-25T12:00:00Z",
+  "domain": {
+    "lat_min": 15.0,
+    "lat_max": 0.0,
+    "lon_min": 0.0,
+    "lon_max": 144.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-24T21:21:29Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "",
+  "script_body": "",
+  "error": "NOAA NOMADS returned HTTP 500 for VVEL at 700mb (20261224 12Z +024h)."
+}
