@@ -1,5 +1,22 @@
 [
   {
+    "id": "syn_58841f5b1657",
+    "type": "synoptic",
+    "card": 1,
+    "region": "sa",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "500mb Heights & Vorticity (South America) | 20261224 00Z +000h",
+    "date": "20261224",
+    "run": "00",
+    "hour": 0,
+    "image": "output/syn_58841f5b1657.png",
+    "json": "output/syn_58841f5b1657.json",
+    "custom_script": false,
+    "created_at": "2026-12-24T09:46:12Z"
+  },
+  {
     "id": "wxm_08274ef9789b",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_13e57bea6f0c.json",
     "custom_script": false,
     "created_at": "2026-12-20T03:55:16Z"
-  },
-  {
-    "id": "wxm_78e34104aa77",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261220 00Z +024h",
-    "date": "20261220",
-    "run": "00",
-    "hour": 24,
-    "image": "output/wxm_78e34104aa77.png",
-    "json": "output/wxm_78e34104aa77.json",
-    "custom_script": false,
-    "created_at": "2026-12-20T03:50:01Z"
   }
 ]
