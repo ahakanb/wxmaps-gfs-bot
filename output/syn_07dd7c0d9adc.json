@@ -1,0 +1,16 @@
+{
+  "id": "syn_07dd7c0d9adc",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "SLP & 1000-500mb Thickness (South America) | 20261224 00Z +000h",
+  "card": 2,
+  "region": "sa",
+  "date": "20261224",
+  "run": "00",
+  "hour": 0,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-24T09:47:04Z",
+  "error": "",
+  "image": "output/syn_07dd7c0d9adc.png"
+}
