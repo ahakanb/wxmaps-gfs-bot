@@ -1,5 +1,22 @@
 [
   {
+    "id": "skw_81844ecea0d1",
+    "type": "skewt",
+    "card": null,
+    "region": "",
+    "location": "Antalya Airport, Antalya, Republic of T\u00fcrkiye",
+    "lat": 36.9,
+    "lon": 30.8,
+    "title": "Skew-T Sounding \u2014 Antalya Airport, Antalya, Republic of T\u00fcrkiye | 20261225 06Z +024h",
+    "date": "20261225",
+    "run": "06",
+    "hour": 24,
+    "image": "output/skw_81844ecea0d1.png",
+    "json": "output/skw_81844ecea0d1.json",
+    "custom_script": false,
+    "created_at": "2026-12-25T11:29:01Z"
+  },
+  {
     "id": "skw_f38c399094b9",
     "type": "skewt",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_5816f1a4c715.json",
     "custom_script": false,
     "created_at": "2026-12-21T17:58:44Z"
-  },
-  {
-    "id": "wxm_2b8b621640e5",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261221 12Z +024h",
-    "date": "20261221",
-    "run": "12",
-    "hour": 24,
-    "image": "output/wxm_2b8b621640e5.png",
-    "json": "output/wxm_2b8b621640e5.json",
-    "custom_script": false,
-    "created_at": "2026-12-21T17:36:51Z"
   }
 ]
