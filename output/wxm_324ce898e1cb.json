@@ -1,0 +1,46 @@
+{
+  "id": "wxm_324ce898e1cb",
+  "status": "ok",
+  "title": "wxmaps.net 20261225 06Z +384h",
+  "date": "20261225",
+  "run": "06",
+  "hour": 384,
+  "valid_time": "2027-01-10T06:00:00Z",
+  "domain": {
+    "lat_min": 37.4,
+    "lat_max": 38.6,
+    "lon_min": 22.8,
+    "lon_max": 24.6
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-25T21:13:42Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set mpdset hires'\n'set map 1 1 6'\n'set csmooth on'\n'set gxout shaded'\n\n'set clevs 100 200 300 400 500 600 700 800 900 1000 1200 1500 1800'\n'set ccols 14 4 11 5 13 3 10 12 8 2 6 9 15 1'\n\n'define t = TMP_850mb - 273.15'\n'define h0 = HGT_850mb + (t / 0.0062)'\n'define r = RH_850mb'\n'define drop = ((100 - r) / 5.0) * 45'\n'define wb0 = h0 - drop'\n\n'd wb0'\n'run cbarn.gs m'\n\n* Mayres grammes: Wet-Bulb Zero (ana 100m)\n'set gxout contour'\n'set ccolor 1'\n'set cthick 6'\n'set clab forced'\n'set clopts 1 5 0.11'\n'set cint 100'\n'd wb0'\n\n* Kokkines entones grammes me noumera: Isothermi 0C (ana 200m)\n'set gxout contour'\n'set ccolor 2'\n'set cstyle 2'\n'set cthick 8'\n'set clab forced'\n'set clopts 2 6 0.12'\n'set cint 200'\n'd h0'\n\n'draw title wxmaps.net | WB0 (Black/Shaded) vs 0C Isotherm (Red)'",
+  "error": "",
+  "units": {
+    "HGT_850mb": "gpm",
+    "RH_850mb": "%",
+    "TMP_850mb": "deg C"
+  },
+  "grib_meta": {
+    "HGT_850mb": {
+      "step_range": "384",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_850mb": {
+      "step_range": "384",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_850mb": {
+      "step_range": "384",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_324ce898e1cb.png"
+}
