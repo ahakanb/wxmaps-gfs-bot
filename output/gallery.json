@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_03ccb1ba7edf",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261225 06Z +384h",
+    "date": "20261225",
+    "run": "06",
+    "hour": 384,
+    "image": "output/wxm_03ccb1ba7edf.png",
+    "json": "output/wxm_03ccb1ba7edf.json",
+    "custom_script": true,
+    "created_at": "2026-12-25T20:51:04Z"
+  },
+  {
     "id": "wxm_49f760006da6",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/syn_1f454cefd9e6.json",
     "custom_script": false,
     "created_at": "2026-12-21T21:52:41Z"
-  },
-  {
-    "id": "syn_d7b13b9667dd",
-    "type": "synoptic",
-    "card": 4,
-    "region": "na",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "850mb Temp, RH & Streamlines (North America) | 20261221 18Z +048h",
-    "date": "20261221",
-    "run": "18",
-    "hour": 48,
-    "image": "output/syn_d7b13b9667dd.png",
-    "json": "output/syn_d7b13b9667dd.json",
-    "custom_script": false,
-    "created_at": "2026-12-21T21:51:51Z"
   }
 ]
