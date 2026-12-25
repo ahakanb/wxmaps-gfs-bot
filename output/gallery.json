@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_fe6e8a40d2fb",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261225 06Z +384h",
+    "date": "20261225",
+    "run": "06",
+    "hour": 384,
+    "image": "output/wxm_fe6e8a40d2fb.png",
+    "json": "output/wxm_fe6e8a40d2fb.json",
+    "custom_script": true,
+    "created_at": "2026-12-25T23:04:25Z"
+  },
+  {
     "id": "wxm_bd800981b424",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/skw_0cf73da9ccdd.json",
     "custom_script": false,
     "created_at": "2026-12-22T16:34:18Z"
-  },
-  {
-    "id": "wxm_f4ac12580128",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "Surface Temperature \u00e2\u20ac\u201d GFS 20261222 12Z +144h",
-    "date": "20261222",
-    "run": "12",
-    "hour": 144,
-    "image": "output/wxm_f4ac12580128.png",
-    "json": "output/wxm_f4ac12580128.json",
-    "custom_script": false,
-    "created_at": "2026-12-22T16:19:49Z"
   }
 ]
