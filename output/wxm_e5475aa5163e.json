@@ -1,0 +1,39 @@
+{
+  "id": "wxm_e5475aa5163e",
+  "status": "ok",
+  "title": "MSL Mean Sea Level Pressure - GFS 20261225 06Z +024h",
+  "date": "20261225",
+  "run": "06",
+  "hour": 24,
+  "valid_time": "2026-12-26T06:00:00Z",
+  "domain": {
+    "lat_min": -56.0,
+    "lat_max": 14.0,
+    "lon_min": -85.0,
+    "lon_max": -32.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-25T15:05:12Z",
+  "point": null,
+  "stats": {
+    "min": 983.33,
+    "max": 1029.72,
+    "mean": 1008.21,
+    "unit": "hPa"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 10'\n'set ylint 10'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'set rgb 20  82  18 138'\n'set rgb 21  59  43 186'\n'set rgb 22  39  89 219'\n'set rgb 23  64 144 240'\n'set rgb 24 123 193 251'\n'set rgb 25 188 228 252'\n'set rgb 26 240 248 242'\n'set rgb 27 252 243 197'\n'set rgb 28 254 213 131'\n'set rgb 29 249 166  77'\n'set rgb 30 233 110  47'\n'set rgb 31 202  55  35'\n'set rgb 32 150  18  32'\n'set clevs 984 988 992 996 1000 1004 1008 1012 1016 1020 1024 1028'\n'set ccols 20 21 22 23 24 25 26 27 28 29 30 31 32'\n'd PRMSL_msl / 100.0'\n'run cbarn.gs hPa'\n'set gxout contour'\n'set cint 4'\n'set ccolor 90'\n'set cthick 4'\n'set clopts 90 4 0.095'\n'set clab masked'\n'd PRMSL_msl / 100.0'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 MSL Mean Sea Level Pressure [hPa]'\n'set string 91 c 4 0'\n'set strsiz 0.090 0.102'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-25 06Z | Valid: Sat 2026-12-26 06Z (+024h) | Min: 983.33 / Max: 1029.72 hPa'",
+  "error": "",
+  "units": {
+    "PRMSL_msl": "hPa"
+  },
+  "grib_meta": {
+    "PRMSL_msl": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_e5475aa5163e.png"
+}
