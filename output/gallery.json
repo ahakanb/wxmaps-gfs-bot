@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_9f74ad6e5964",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261225 12Z +024h",
+    "date": "20261225",
+    "run": "12",
+    "hour": 24,
+    "image": "output/wxm_9f74ad6e5964.png",
+    "json": "output/wxm_9f74ad6e5964.json",
+    "custom_script": true,
+    "created_at": "2026-12-25T20:39:19Z"
+  },
+  {
     "id": "wxm_e26987e03b39",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/syn_1523ce3d9f1f.json",
     "custom_script": false,
     "created_at": "2026-12-21T21:47:53Z"
-  },
-  {
-    "id": "syn_70832529452c",
-    "type": "synoptic",
-    "card": 2,
-    "region": "na",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "SLP & 1000-500mb Thickness (North America) | 20261221 18Z +000h",
-    "date": "20261221",
-    "run": "18",
-    "hour": 0,
-    "image": "output/syn_70832529452c.png",
-    "json": "output/syn_70832529452c.json",
-    "custom_script": false,
-    "created_at": "2026-12-21T21:43:47Z"
   }
 ]
