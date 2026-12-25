@@ -1,0 +1,40 @@
+{
+  "id": "wxm_6f0013acae23",
+  "status": "ok",
+  "title": "wxmaps.net 20261225 06Z +384h",
+  "date": "20261225",
+  "run": "06",
+  "hour": 384,
+  "valid_time": "2027-01-10T06:00:00Z",
+  "domain": {
+    "lat_min": 37.25,
+    "lat_max": 38.75,
+    "lon_min": 22.75,
+    "lon_max": 24.75
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-25T22:54:12Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nSyntax Error:  Invalid dimension expression\n  Cannot use an offset value with a varying dimension\n  Varying dimension = 1 \nError from AVE:  1st dimension expression invalid\nOperation Error:  Error from ave function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid dimension expression\n  Cannot use an offset value with a varying dimension\n  Varying dimension = 1 \nError from AVE:  1st dimension expression invalid\nOperation Error:  Error from ave function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'z' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'h0' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  't' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'z' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'wb0' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'wb0' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'snowlvl' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'snowlvl' not a variable or function name\n  Error ocurred at column 1\nDISPLAY error:  Invalid expression \n  Expression = snowlvl\nSyntax Error:  Invalid Operand \n  'snowlvl' not a variable or function name\n  Error ocurred at column 1\nDISPLAY error:  Invalid expression \n  Expression = snowlvl\nSyntax Error:  Invalid Operand \n  'wb0' not a variable or function name\n  Error ocurred at column 1\nDISPLAY error:  Invalid expression \n  Expression = wb0\nSyntax Error:  Invalid Operand \n  'h0' not a variable or function name\n  Error ocurred at column 1\nDISPLAY error:  Invalid expression \n  Expression = h0\nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set mpdset hires'\n'set map 1 1 6'\n'set csmooth on'\n'set gxout shaded'\n\n'set clevs 50 150 250 350 450 600 750 900 1100 1300 1500 1800'\n'set ccols 14 4 11 5 13 3 10 12 8 2 6 9 15 1'\n\n'define t = ave(ave(TMP_850mb - 273.15, lon-0.5, lon+0.5), lat-0.5, lat+0.5)'\n'define z = ave(ave(HGT_850mb, lon-0.5, lon+0.5), lat-0.5, lat+0.5)'\n\n'define h0 = z + (t / 0.0062)'\n'define h0 = const(maskout(h0, h0), 0, -u)'\n\n'define tw = t - ((100 - 85) / 5.0) * (0.28 + 0.012 * t)'\n'define wb0 = z + (tw / 0.0062)'\n'define wb0 = const(maskout(wb0, wb0), 0, -u)'\n\n'define pcp = 10'\n'define snowlvl = wb0 - (pcp * 18)'\n'define snowlvl = const(maskout(snowlvl, snowlvl), 0, -u)'\n\n'd snowlvl'\n'run cbarn.gs m'\n\n'set gxout contour'\n'set ccolor 1'\n'set cthick 6'\n'set clab forced'\n'set clopts 1 5 0.11'\n'set cint 100'\n'd snowlvl'\n\n'set gxout contour'\n'set ccolor 2'\n'set cstyle 2'\n'set cthick 6'\n'set clab forced'\n'set clopts 2 5 0.10'\n'set cint 100'\n'd wb0'\n\n'set gxout contour'\n'set ccolor 0'\n'set cstyle 1'\n'set cthick 8'\n'set clab forced'\n'set clopts 0 6 0.12'\n'set cint 100'\n'd h0'\n\n'draw title wxmaps.net | SnowLvl (Black) | WB0 (Red) | 0C Iso (White)'",
+  "error": "",
+  "units": {
+    "HGT_850mb": "gpm",
+    "TMP_850mb": "deg C"
+  },
+  "grib_meta": {
+    "HGT_850mb": {
+      "step_range": "384",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_850mb": {
+      "step_range": "384",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_6f0013acae23.png"
+}
