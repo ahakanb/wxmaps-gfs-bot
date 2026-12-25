@@ -1,0 +1,23 @@
+{
+  "id": "wxm_2192d8bff52c",
+  "status": "error",
+  "title": "wxmaps.net 20261225 06Z +384h",
+  "date": "20261225",
+  "run": "06",
+  "hour": 384,
+  "valid_time": "2027-01-10T06:00:00Z",
+  "domain": {
+    "lat_min": 37.4,
+    "lat_max": 38.6,
+    "lon_min": 22.8,
+    "lon_max": 24.6
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-25T22:30:45Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "",
+  "script_body": "",
+  "error": "No dataset variables specified."
+}
