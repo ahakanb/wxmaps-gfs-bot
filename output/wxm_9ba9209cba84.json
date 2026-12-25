@@ -1,0 +1,40 @@
+{
+  "id": "wxm_9ba9209cba84",
+  "status": "ok",
+  "title": "wxmaps.net 20261225 06Z +384h",
+  "date": "20261225",
+  "run": "06",
+  "hour": 384,
+  "valid_time": "2027-01-10T06:00:00Z",
+  "domain": {
+    "lat_min": 37.4,
+    "lat_max": 38.6,
+    "lon_min": 22.8,
+    "lon_max": 24.6
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-25T20:42:45Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set gxout shaded'\n'set clevs 100 300 500 700 900 1100 1300 1500 1800 2100 2400 2700 3000'\n'set ccols 14 4 11 5 13 3 10 12 8 2 6 9 15 1'\n\n'define t = TMP_850mb - 273.15'\n'define r = RH_850mb'\n'define tw = t - ((100 - r) / 5.0) * (0.28 + 0.012 * t)'\n'define wb0 = 1460 + (tw / 0.0065)'\n\n'd wb0'\n'run cbarn.gs m'\n\n'set gxout contour'\n'set ccolor 1'\n'set clab masked'\n'set cint 300'\n'd wb0'\n\n'draw title wxmaps.net | GFS Wet-Bulb Zero Level (m)'",
+  "error": "",
+  "units": {
+    "RH_850mb": "%",
+    "TMP_850mb": "deg C"
+  },
+  "grib_meta": {
+    "RH_850mb": {
+      "step_range": "384",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_850mb": {
+      "step_range": "384",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_9ba9209cba84.png"
+}
