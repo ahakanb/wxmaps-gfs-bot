@@ -1,0 +1,118 @@
+{
+  "id": "wxm_166f81f730d7",
+  "status": "ok",
+  "title": "wxmaps.net 20261225 12Z +024h",
+  "date": "20261225",
+  "run": "12",
+  "hour": 24,
+  "valid_time": "2026-12-26T12:00:00Z",
+  "domain": {
+    "lat_min": 35.0,
+    "lat_max": 65.0,
+    "lon_min": -15.0,
+    "lon_max": 45.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-25T20:21:01Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nSyntax Error:  Invalid Operand \n  'atan' not a variable or function name\n  Error ocurred at column 4\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'a1' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'atan' not a variable or function name\n  Error ocurred at column 4\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'a2' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'atan' not a variable or function name\n  Error ocurred at column 4\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'a3' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'atan' not a variable or function name\n  Error ocurred at column 4\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'a4' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'atan' not a variable or function name\n  Error ocurred at column 4\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'a5' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'tw1' not a variable or function name\n  Error ocurred at column 15\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'z12' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'tw2' not a variable or function name\n  Error ocurred at column 14\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'z23' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'tw3' not a variable or function name\n  Error ocurred at column 14\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'z34' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'tw4' not a variable or function name\n  Error ocurred at column 14\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'z45' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nCannot contour grid - all undefined values \nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set gxout shaded'\n'set clevs 0 200 400 600 800 1000 1200 1400 1600 1800 2000 2200 2500 3000'\n'set ccols 14 4 11 5 13 3 10 12 8 2 6 9 15 1'\n\n'define t1 = TMP_1000mb - 273.15'\n'define r1 = RH_1000mb'\n'define a1 = t1*atan(0.151977*pow(r1+8.313659,0.5)) + atan(t1+r1)'\n'define tw1 = a1 - atan(r1-1.676331) + 0.00391838*pow(r1,1.5)*atan(0.023101*r1) - 4.686035'\n\n'define t2 = TMP_925mb - 273.15'\n'define r2 = RH_925mb'\n'define a2 = t2*atan(0.151977*pow(r2+8.313659,0.5)) + atan(t2+r2)'\n'define tw2 = a2 - atan(r2-1.676331) + 0.00391838*pow(r2,1.5)*atan(0.023101*r2) - 4.686035'\n\n'define t3 = TMP_850mb - 273.15'\n'define r3 = RH_850mb'\n'define a3 = t3*atan(0.151977*pow(r3+8.313659,0.5)) + atan(t3+r3)'\n'define tw3 = a3 - atan(r3-1.676331) + 0.00391838*pow(r3,1.5)*atan(0.023101*r3) - 4.686035'\n\n'define t4 = TMP_700mb - 273.15'\n'define r4 = RH_700mb'\n'define a4 = t4*atan(0.151977*pow(r4+8.313659,0.5)) + atan(t4+r4)'\n'define tw4 = a4 - atan(r4-1.676331) + 0.00391838*pow(r4,1.5)*atan(0.023101*r4) - 4.686035'\n\n'define t5 = TMP_500mb - 273.15'\n'define r5 = RH_500mb'\n'define a5 = t5*atan(0.151977*pow(r5+8.313659,0.5)) + atan(t5+r5)'\n'define tw5 = a5 - atan(r5-1.676331) + 0.00391838*pow(r5,1.5)*atan(0.023101*r5) - 4.686035'\n\n'define wb = HGT_1000mb*0'\n\n'define z12 = HGT_1000mb + (0-tw1)*(HGT_925mb-HGT_1000mb)/(tw2-tw1)'\n'define wb = const(maskout(z12, -tw1*tw2), 0, -u) + const(maskout(wb, tw1*tw2), 0, -u)'\n\n'define z23 = HGT_925mb + (0-tw2)*(HGT_850mb-HGT_925mb)/(tw3-tw2)'\n'define wb = const(maskout(z23, -tw2*tw3), 0, -u) + const(maskout(wb, tw2*tw3), 0, -u)'\n\n'define z34 = HGT_850mb + (0-tw3)*(HGT_700mb-HGT_850mb)/(tw4-tw3)'\n'define wb = const(maskout(z34, -tw3*tw4), 0, -u) + const(maskout(wb, tw3*tw4), 0, -u)'\n\n'define z45 = HGT_700mb + (0-tw4)*(HGT_500mb-HGT_700mb)/(tw5-tw4)'\n'define wb = const(maskout(z45, -tw4*tw5), 0, -u) + const(maskout(wb, tw4*tw5), 0, -u)'\n\n'd maskout(wb, wb-1)'\n'run cbarn.gs m'\n'draw title wxmaps.net | GFS Wet-Bulb Zero Level (m)'",
+  "error": "",
+  "units": {
+    "HGT_1000mb": "gpm",
+    "HGT_500mb": "gpm",
+    "HGT_700mb": "gpm",
+    "HGT_850mb": "gpm",
+    "HGT_925mb": "gpm",
+    "RH_1000mb": "%",
+    "RH_500mb": "%",
+    "RH_700mb": "%",
+    "RH_850mb": "%",
+    "RH_925mb": "%",
+    "TMP_1000mb": "deg C",
+    "TMP_500mb": "deg C",
+    "TMP_700mb": "deg C",
+    "TMP_850mb": "deg C",
+    "TMP_925mb": "deg C"
+  },
+  "grib_meta": {
+    "HGT_1000mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_500mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_700mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_925mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_1000mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_500mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_700mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_925mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_1000mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_500mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_700mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_925mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_166f81f730d7.png"
+}
