@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_37a95a75637a",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261225 06Z +384h",
+    "date": "20261225",
+    "run": "06",
+    "hour": 384,
+    "image": "output/wxm_37a95a75637a.png",
+    "json": "output/wxm_37a95a75637a.json",
+    "custom_script": true,
+    "created_at": "2026-12-25T22:20:34Z"
+  },
+  {
     "id": "wxm_d691da32ce3e",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_33e6c5228800.json",
     "custom_script": false,
     "created_at": "2026-12-22T11:05:44Z"
-  },
-  {
-    "id": "wxm_4dbe05d03c79",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "Delram | Ficksburg rainfall forecast",
-    "date": "20261222",
-    "run": "06",
-    "hour": 24,
-    "image": "output/wxm_4dbe05d03c79.png",
-    "json": "output/wxm_4dbe05d03c79.json",
-    "custom_script": true,
-    "created_at": "2026-12-22T10:22:54Z"
   }
 ]
