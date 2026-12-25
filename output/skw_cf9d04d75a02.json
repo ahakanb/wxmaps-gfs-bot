@@ -1,0 +1,24 @@
+{
+  "id": "skw_cf9d04d75a02",
+  "status": "ok",
+  "type": "skewt",
+  "title": "Skew-T Sounding \u2014 Erzurum, Erzurum, Republic of T\u00fcrkiye | 20261225 00Z +024h",
+  "location": "Erzurum, Erzurum, Republic of T\u00fcrkiye",
+  "lat": 39.91,
+  "lon": 41.28,
+  "date": "20261225",
+  "run": "00",
+  "hour": 24,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-25T07:42:29Z",
+  "error": "",
+  "image": "output/skw_cf9d04d75a02.png",
+  "summary": {
+    "SurfacePressure": "819 hPa",
+    "SBCAPE": "0 J/kg",
+    "MLCAPE": "0 J/kg",
+    "LCL": "777 hPa",
+    "PWAT": "9.2 mm"
+  }
+}
