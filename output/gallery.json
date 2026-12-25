@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_7e59420d2081",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261225 06Z +384h",
+    "date": "20261225",
+    "run": "06",
+    "hour": 384,
+    "image": "output/wxm_7e59420d2081.png",
+    "json": "output/wxm_7e59420d2081.json",
+    "custom_script": true,
+    "created_at": "2026-12-25T21:27:31Z"
+  },
+  {
     "id": "wxm_324ce898e1cb",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_39ac5cb522a7.json",
     "custom_script": false,
     "created_at": "2026-12-22T04:18:56Z"
-  },
-  {
-    "id": "syn_ec86a3e0617e",
-    "type": "synoptic",
-    "card": 5,
-    "region": "na",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "200mb Streamlines & Isotachs (North America) | 20261221 18Z +048h",
-    "date": "20261221",
-    "run": "18",
-    "hour": 48,
-    "image": "output/syn_ec86a3e0617e.png",
-    "json": "output/syn_ec86a3e0617e.json",
-    "custom_script": false,
-    "created_at": "2026-12-21T21:53:47Z"
   }
 ]
