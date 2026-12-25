@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_089cae632cb4",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261225 12Z +024h",
+    "date": "20261225",
+    "run": "12",
+    "hour": 24,
+    "image": "output/wxm_089cae632cb4.png",
+    "json": "output/wxm_089cae632cb4.json",
+    "custom_script": true,
+    "created_at": "2026-12-25T20:35:18Z"
+  },
+  {
     "id": "wxm_b2cdbefe8b28",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/syn_81fce7079f84.json",
     "custom_script": false,
     "created_at": "2026-12-21T21:34:48Z"
-  },
-  {
-    "id": "skw_49925feeb053",
-    "type": "skewt",
-    "card": null,
-    "region": "",
-    "location": "Grasbrunn, Bavaria, Germany",
-    "lat": 48.08,
-    "lon": 11.74,
-    "title": "Skew-T Sounding \u2014 Grasbrunn, Bavaria, Germany | 20261221 12Z +000h",
-    "date": "20261221",
-    "run": "12",
-    "hour": 0,
-    "image": "output/skw_49925feeb053.png",
-    "json": "output/skw_49925feeb053.json",
-    "custom_script": false,
-    "created_at": "2026-12-21T21:27:29Z"
   }
 ]
