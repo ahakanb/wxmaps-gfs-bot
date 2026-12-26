@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_768195cfccea",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "Surface Accumulated Precipitation - GFS 20261226 06Z +024h",
+    "date": "20261226",
+    "run": "06",
+    "hour": 24,
+    "image": "output/wxm_768195cfccea.png",
+    "json": "output/wxm_768195cfccea.json",
+    "custom_script": false,
+    "created_at": "2026-12-26T12:52:56Z"
+  },
+  {
     "id": "wxm_ef86434c7c9a",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_9ba9209cba84.json",
     "custom_script": true,
     "created_at": "2026-12-25T20:42:45Z"
-  },
-  {
-    "id": "wxm_7b9a52a45f0c",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261225 12Z +024h",
-    "date": "20261225",
-    "run": "12",
-    "hour": 24,
-    "image": "output/wxm_7b9a52a45f0c.png",
-    "json": "output/wxm_7b9a52a45f0c.json",
-    "custom_script": true,
-    "created_at": "2026-12-25T20:41:08Z"
   }
 ]
