@@ -1,0 +1,23 @@
+{
+  "id": "wxm_9f792af07baf",
+  "status": "error",
+  "title": "wxmaps.net 20261226 12Z +024h",
+  "date": "20261226",
+  "run": "12",
+  "hour": 24,
+  "valid_time": "2026-12-27T12:00:00Z",
+  "domain": {
+    "lat_min": 0.0,
+    "lat_max": 90.0,
+    "lon_min": 90.0,
+    "lon_max": 0.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-26T19:09:39Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "",
+  "script_body": "",
+  "error": "Requested field is not available in NOAA NOMADS GFS run: SHTFL at sfc (20261226 12Z +024h)."
+}
