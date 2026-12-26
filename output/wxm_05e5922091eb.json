@@ -1,0 +1,23 @@
+{
+  "id": "wxm_05e5922091eb",
+  "status": "error",
+  "title": "wxmaps.net 20261226 06Z +048h",
+  "date": "20261226",
+  "run": "06",
+  "hour": 48,
+  "valid_time": "2026-12-28T06:00:00Z",
+  "domain": {
+    "lat_min": 35.0,
+    "lat_max": 15.0,
+    "lon_min": 69.0,
+    "lon_max": 60.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-26T12:47:34Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "",
+  "script_body": "",
+  "error": "NOAA NOMADS returned HTTP 500 for APCP at sfc (20261226 06Z +048h)."
+}
