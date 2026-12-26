@@ -1,0 +1,208 @@
+{
+  "id": "wxm_f41f51b9bb52",
+  "status": "ok",
+  "title": "wxmaps.net 20261226 06Z +186h",
+  "date": "20261226",
+  "run": "06",
+  "hour": 186,
+  "valid_time": "2027-01-03T00:00:00Z",
+  "domain": {
+    "lat_min": 34.5,
+    "lat_max": 42.0,
+    "lon_min": 19.0,
+    "lon_max": 29.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-26T15:47:41Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set mpdset hires'\n'set map 1 1 6'\n'set csmooth on'\n'set gxout shaded'\n\n'set clevs 50 150 250 350 450 600 750 900 1100 1300 1500 1800'\n'set ccols 14 4 11 5 13 3 10 12 8 2 6 9 15 1'\n\n'set lon 19.0 29.0'\n'set lat 34.5 42.0'\n\n'define t2m = TMP_2m - 273.15'\n'define t975 = TMP_975mb - 273.15'\n'define t950 = TMP_950mb - 273.15'\n'define t925 = TMP_925mb - 273.15'\n'define t900 = TMP_900mb - 273.15'\n'define t850 = TMP_850mb - 273.15'\n'define t800 = TMP_800mb - 273.15'\n'define t750 = TMP_750mb - 273.15'\n'define t700 = TMP_700mb - 273.15'\n\n'define z975 = HGT_975mb'\n'define z950 = HGT_950mb'\n'define z925 = HGT_925mb'\n'define z900 = HGT_900mb'\n'define z850 = HGT_850mb'\n'define z800 = HGT_800mb'\n'define z750 = HGT_750mb'\n'define z700 = HGT_700mb'\n'define z1000 = HGT_1000mb'\n'define psfc = PRES_sfc / 100.0'\n\n'define zsfc = z1000 + (8.2 * (1000.0 - psfc))'\n'define zsfc = const(maskout(zsfc, zsfc), 0, -u)'\n\n'define h1 = zsfc + ((z975 - zsfc) * (t2m / (t2m - t975)))'\n'define h2 = z975 + ((z950 - z975) * (t975 / (t975 - t950)))'\n'define h3 = z950 + ((z925 - z950) * (t950 / (t950 - t925)))'\n'define h4 = z925 + ((z900 - z925) * (t925 / (t925 - t900)))'\n'define h5 = z900 + ((z850 - z900) * (t900 / (t900 - t850)))'\n'define h6 = z850 + ((z800 - z850) * (t850 / (t850 - t800)))'\n'define h7 = z800 + ((z750 - z800) * (t800 / (t800 - t750)))'\n'define h8 = z750 + ((z700 - z750) * (t750 / (t750 - t700)))'\n\n'define m1 = const(maskout(h1, -t975), 0, -u)'\n'define m2 = const(maskout(const(maskout(h2, t975), 0, -u), -t950), 0, -u)'\n'define m3 = const(maskout(const(maskout(h3, t950), 0, -u), -t925), 0, -u)'\n'define m4 = const(maskout(const(maskout(h4, t925), 0, -u), -t900), 0, -u)'\n'define m5 = const(maskout(const(maskout(h5, t900), 0, -u), -t850), 0, -u)'\n'define m6 = const(maskout(const(maskout(h6, t850), 0, -u), -t800), 0, -u)'\n'define m7 = const(maskout(const(maskout(h7, t800), 0, -u), -t750), 0, -u)'\n'define m8 = const(maskout(h8, t750), 0, -u)'\n\n'define h0 = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8'\n'define h0 = const(maskout(h0, t2m), 0, -u) + const(maskout(zsfc, -t2m), 0, -u)'\n'define h0 = const(maskout(h0, h0), 0, -u)'\n\n'define tw2m = t2m - ((100 - RH_2m) / 5.0) * (0.28 + 0.012 * t2m)'\n'define tw975 = t975 - ((100 - RH_975mb) / 5.0) * (0.28 + 0.012 * t975)'\n'define tw950 = t950 - ((100 - RH_950mb) / 5.0) * (0.28 + 0.012 * t950)'\n'define tw925 = t925 - ((100 - RH_925mb) / 5.0) * (0.28 + 0.012 * t925)'\n'define tw900 = t900 - ((100 - RH_900mb) / 5.0) * (0.28 + 0.012 * t900)'\n'define tw850 = t850 - ((100 - RH_850mb) / 5.0) * (0.28 + 0.012 * t850)'\n'define tw800 = t800 - ((100 - RH_800mb) / 5.0) * (0.28 + 0.012 * t800)'\n'define tw750 = t750 - ((100 - RH_750mb) / 5.0) * (0.28 + 0.012 * t750)'\n'define tw700 = t700 - ((100 - RH_700mb) / 5.0) * (0.28 + 0.012 * t700)'\n\n'define w1 = zsfc + ((z975 - zsfc) * (tw2m / (tw2m - tw975)))'\n'define w2 = z975 + ((z950 - z975) * (tw975 / (tw975 - tw950)))'\n'define w3 = z950 + ((z925 - z950) * (tw950 / (tw950 - tw925)))'\n'define w4 = z925 + ((z900 - z925) * (tw925 / (tw925 - tw900)))'\n'define w5 = z900 + ((z850 - z900) * (tw900 / (tw900 - tw850)))'\n'define w6 = z850 + ((z800 - z850) * (tw850 / (tw850 - tw800)))'\n'define w7 = z800 + ((z750 - z800) * (tw800 / (tw800 - tw750)))'\n'define w8 = z750 + ((z700 - z750) * (tw750 / (tw750 - tw700)))'\n\n'define mw1 = const(maskout(w1, -tw975), 0, -u)'\n'define mw2 = const(maskout(const(maskout(w2, tw975), 0, -u), -tw950), 0, -u)'\n'define mw3 = const(maskout(const(maskout(w3, tw950), 0, -u), -tw925), 0, -u)'\n'define mw4 = const(maskout(const(maskout(w4, tw925), 0, -u), -tw900), 0, -u)'\n'define mw5 = const(maskout(const(maskout(w5, tw900), 0, -u), -tw850), 0, -u)'\n'define mw6 = const(maskout(const(maskout(w6, tw850), 0, -u), -tw800), 0, -u)'\n'define mw7 = const(maskout(const(maskout(w7, tw800), 0, -u), -tw750), 0, -u)'\n'define mw8 = const(maskout(w8, tw750), 0, -u)'\n\n'define wb0 = mw1 + mw2 + mw3 + mw4 + mw5 + mw6 + mw7 + mw8'\n'define wb0 = const(maskout(wb0, tw2m), 0, -u) + const(maskout(zsfc, -tw2m), 0, -u)'\n'define wb0 = const(maskout(wb0, wb0), 0, -u)'\n\n'define thk = (HGT_500mb - HGT_1000mb) / 10.0'\n'define dyn = const(maskout((532.0 - thk) * 15.0, 532.0 - thk), 0, -u)'\n\n'define pcp = smth9(PRATE_sfc * 3600)'\n'define snowlvl = wb0 - (pcp * 18) - dyn'\n'define snowlvl = const(maskout(snowlvl, snowlvl), 0, -u)'\n\n'd snowlvl'\n'run cbarn.gs m'\n\n'set gxout contour'\n'set ccolor 1'\n'set cthick 6'\n'set clab forced'\n'set clopts 1 6 0.11'\n'set cint 200'\n'd snowlvl'\n\n'set gxout contour'\n'set ccolor 2'\n'set cstyle 2'\n'set cthick 6'\n'set clab forced'\n'set clopts 2 5 0.09'\n'set cint 200'\n'd wb0'\n\n'set gxout contour'\n'set ccolor 0'\n'set cstyle 1'\n'set cthick 8'\n'set clab forced'\n'set clopts 0 6 0.12'\n'set cint 200'\n'd h0'\n\n'draw title wxmaps.net | 9-Lvl Full Real WBZ0 (Black) | WBZ0 (Red) | ISO 0 (White)'",
+  "error": "",
+  "units": {
+    "HGT_1000mb": "dam",
+    "HGT_500mb": "dam",
+    "HGT_700mb": "dam",
+    "HGT_750mb": "dam",
+    "HGT_800mb": "dam",
+    "HGT_850mb": "dam",
+    "HGT_900mb": "dam",
+    "HGT_925mb": "dam",
+    "HGT_950mb": "dam",
+    "HGT_975mb": "dam",
+    "PRATE_sfc": "mm/h",
+    "PRES_sfc": "hPa",
+    "RH_2m": "%",
+    "RH_700mb": "%",
+    "RH_750mb": "%",
+    "RH_800mb": "%",
+    "RH_850mb": "%",
+    "RH_900mb": "%",
+    "RH_925mb": "%",
+    "RH_950mb": "%",
+    "RH_975mb": "%",
+    "TMP_2m": "deg C",
+    "TMP_700mb": "deg C",
+    "TMP_750mb": "deg C",
+    "TMP_800mb": "deg C",
+    "TMP_850mb": "deg C",
+    "TMP_900mb": "deg C",
+    "TMP_925mb": "deg C",
+    "TMP_950mb": "deg C",
+    "TMP_975mb": "deg C"
+  },
+  "grib_meta": {
+    "HGT_1000mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_500mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_700mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_750mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_800mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_850mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_900mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_925mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_950mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_975mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRATE_sfc": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRES_sfc": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_2m": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_700mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_750mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_800mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_850mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_900mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_925mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_950mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_975mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_2m": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_700mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_750mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_800mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_850mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_900mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_925mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_950mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_975mb": {
+      "step_range": "186",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_f41f51b9bb52.png"
+}
