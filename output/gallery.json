@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_5b64183948e9",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261225 06Z +384h",
+    "date": "20261225",
+    "run": "06",
+    "hour": 384,
+    "image": "output/wxm_5b64183948e9.png",
+    "json": "output/wxm_5b64183948e9.json",
+    "custom_script": true,
+    "created_at": "2026-12-26T11:07:35Z"
+  },
+  {
     "id": "wxm_b6e7b8d78ef2",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_dc704972ff4d.json",
     "custom_script": false,
     "created_at": "2026-12-25T02:21:49Z"
-  },
-  {
-    "id": "wxm_988be25bd7af",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "700 hPa Vertical Velocity (Omega) - GFS 20261224 18Z +024h",
-    "date": "20261224",
-    "run": "18",
-    "hour": 24,
-    "image": "output/wxm_988be25bd7af.png",
-    "json": "output/wxm_988be25bd7af.json",
-    "custom_script": false,
-    "created_at": "2026-12-24T21:46:45Z"
   }
 ]
