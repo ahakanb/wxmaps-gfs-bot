@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_68651bd3ed8e",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "Surface Accumulated Precipitation - GFS 20261225 18Z +384h",
+    "date": "20261225",
+    "run": "18",
+    "hour": 384,
+    "image": "output/wxm_68651bd3ed8e.png",
+    "json": "output/wxm_68651bd3ed8e.json",
+    "custom_script": false,
+    "created_at": "2026-12-26T01:37:29Z"
+  },
+  {
     "id": "wxm_98bbaf60f65c",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_35516c8c6cad.json",
     "custom_script": true,
     "created_at": "2026-12-23T00:57:36Z"
-  },
-  {
-    "id": "wxm_75e772417c78",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "700 hPa Vertical Velocity (Omega) \u00e2\u20ac\u201d GFS 20261222 18Z +024h",
-    "date": "20261222",
-    "run": "18",
-    "hour": 24,
-    "image": "output/wxm_75e772417c78.png",
-    "json": "output/wxm_75e772417c78.json",
-    "custom_script": false,
-    "created_at": "2026-12-23T00:56:59Z"
   }
 ]

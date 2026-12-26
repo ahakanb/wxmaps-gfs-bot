@@ -1,0 +1,39 @@
+{
+  "id": "wxm_68651bd3ed8e",
+  "status": "ok",
+  "title": "Surface Accumulated Precipitation - GFS 20261225 18Z +384h",
+  "date": "20261225",
+  "run": "18",
+  "hour": 384,
+  "valid_time": "2027-01-10T18:00:00Z",
+  "domain": {
+    "lat_min": 35.0,
+    "lat_max": 65.0,
+    "lon_min": -15.0,
+    "lon_max": 45.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-26T01:37:29Z",
+  "point": null,
+  "stats": {
+    "min": 0.0,
+    "max": 17.0,
+    "mean": 0.53,
+    "unit": "mm/6h"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 10'\n'set ylint 5'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'set rgb 20 255 255 255'\n'set rgb 21 213 241 255'\n'set rgb 22 150 210 254'\n'set rgb 23  80 159 245'\n'set rgb 24  39 140 181'\n'set rgb 25  85 195  83'\n'set rgb 26 199 223  61'\n'set rgb 27 251 177  34'\n'set rgb 28 234  75  33'\n'set rgb 29 190  27  77'\n'set rgb 30 142  20 164'\n'set rgb 31  82  12 118'\n'set clevs 0.1 0.25 0.5 1 2 3 5 8 12 20 30'\n'set ccols 20 21 22 23 24 25 26 27 28 29 30 31'\n'd APCP_sfc'\n'run cbarn.gs mm/6h'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 Surface Accumulated Precipitation [mm/6h]'\n'set string 91 c 4 0'\n'set strsiz 0.105 0.118'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-25 18Z | Valid: Sun 2027-01-10 18Z (+384h) | Min: 0 / Max: 17 mm/6h'",
+  "error": "",
+  "units": {
+    "APCP_sfc": "mm/6h"
+  },
+  "grib_meta": {
+    "APCP_sfc": {
+      "step_range": "378-384",
+      "span_hours": 6,
+      "step_type": "accum"
+    }
+  },
+  "image": "output/wxm_68651bd3ed8e.png"
+}
