@@ -1,0 +1,39 @@
+{
+  "id": "wxm_36ab4d6c510b",
+  "status": "ok",
+  "title": "Column Total Cloud Cover - GFS 20261226 06Z +372h",
+  "date": "20261226",
+  "run": "06",
+  "hour": 372,
+  "valid_time": "2027-01-10T18:00:00Z",
+  "domain": {
+    "lat_min": 35.0,
+    "lat_max": 65.0,
+    "lon_min": -15.0,
+    "lon_max": 45.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-26T15:31:10Z",
+  "point": null,
+  "stats": {
+    "min": 0.0,
+    "max": 100.0,
+    "mean": 68.7,
+    "unit": "%"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 10'\n'set ylint 5'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'set rgb 20 255 255 255'\n'set rgb 21 239 244 251'\n'set rgb 22 215 225 237'\n'set rgb 23 187 201 218'\n'set rgb 24 156 173 195'\n'set rgb 25 124 144 168'\n'set rgb 26  93 112 138'\n'set rgb 27  62  78 102'\n'set clevs 10 25 40 55 70 85 95'\n'set ccols 20 21 22 23 24 25 26 27'\n'd TCDC_eatm'\n'run cbarn.gs %'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 Column Total Cloud Cover [%]'\n'set string 91 c 4 0'\n'set strsiz 0.105 0.118'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-26 06Z | Valid: Sun 2027-01-10 18Z (+372h) | Min: 0 / Max: 100 %'",
+  "error": "",
+  "units": {
+    "TCDC_eatm": "%"
+  },
+  "grib_meta": {
+    "TCDC_eatm": {
+      "step_range": "372",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_36ab4d6c510b.png"
+}
