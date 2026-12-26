@@ -1,0 +1,39 @@
+{
+  "id": "wxm_c800aa58a1c9",
+  "status": "ok",
+  "title": "Surface CSNOW - GFS 20261226 06Z +381h",
+  "date": "20261226",
+  "run": "06",
+  "hour": 381,
+  "valid_time": "2027-01-11T03:00:00Z",
+  "domain": {
+    "lat_min": 30.0,
+    "lat_max": 46.0,
+    "lon_min": 22.0,
+    "lon_max": 48.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-26T15:35:37Z",
+  "point": null,
+  "stats": {
+    "min": 0.0,
+    "max": 1.0,
+    "mean": 0.01,
+    "unit": "(Code table 4.222)"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 3'\n'set ylint 2'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'd CSNOW_sfc'\n'run cbarn.gs (Code table 4.222)'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 Surface CSNOW [(Code table 4.222)]'\n'set string 91 c 4 0'\n'set strsiz 0.090 0.102'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-26 06Z | Valid: Mon 2027-01-11 03Z (+381h) | Min: 0 / Max: 1 (Code table 4.222)'",
+  "error": "",
+  "units": {
+    "CSNOW_sfc": "(Code table 4.222)"
+  },
+  "grib_meta": {
+    "CSNOW_sfc": {
+      "step_range": "381",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_c800aa58a1c9.png"
+}
