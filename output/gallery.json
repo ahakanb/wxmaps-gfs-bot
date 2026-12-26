@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_b9e2d7b153fd",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "500 hPa Temperature - GFS 20261226 06Z +024h",
+    "date": "20261226",
+    "run": "06",
+    "hour": 24,
+    "image": "output/wxm_b9e2d7b153fd.png",
+    "json": "output/wxm_b9e2d7b153fd.json",
+    "custom_script": false,
+    "created_at": "2026-12-26T15:20:20Z"
+  },
+  {
     "id": "wxm_6d0d070b793d",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_7499769b711a.json",
     "custom_script": false,
     "created_at": "2026-12-25T22:38:47Z"
-  },
-  {
-    "id": "wxm_5bf638bdc7e0",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261225 06Z +384h",
-    "date": "20261225",
-    "run": "06",
-    "hour": 384,
-    "image": "output/wxm_5bf638bdc7e0.png",
-    "json": "output/wxm_5bf638bdc7e0.json",
-    "custom_script": true,
-    "created_at": "2026-12-25T22:36:58Z"
   }
 ]
