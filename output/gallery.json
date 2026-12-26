@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_be2a79507c26",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "2m Max Temperature - GFS 20261226 00Z +240h",
+    "date": "20261226",
+    "run": "00",
+    "hour": 240,
+    "image": "output/wxm_be2a79507c26.png",
+    "json": "output/wxm_be2a79507c26.json",
+    "custom_script": false,
+    "created_at": "2026-12-26T08:27:42Z"
+  },
+  {
     "id": "wxm_53aeb0f55af2",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_04f72b98a739.json",
     "custom_script": false,
     "created_at": "2026-12-23T21:43:56Z"
-  },
-  {
-    "id": "wxm_f442679d677a",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "700 hPa Vertical Velocity (Omega) - GFS 20261223 18Z +000h",
-    "date": "20261223",
-    "run": "18",
-    "hour": 0,
-    "image": "output/wxm_f442679d677a.png",
-    "json": "output/wxm_f442679d677a.json",
-    "custom_script": false,
-    "created_at": "2026-12-23T21:40:45Z"
   }
 ]

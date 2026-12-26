@@ -1,0 +1,39 @@
+{
+  "id": "wxm_be2a79507c26",
+  "status": "ok",
+  "title": "2m Max Temperature - GFS 20261226 00Z +240h",
+  "date": "20261226",
+  "run": "00",
+  "hour": 240,
+  "valid_time": "2027-01-05T00:00:00Z",
+  "domain": {
+    "lat_min": 35.0,
+    "lat_max": 65.0,
+    "lon_min": -15.0,
+    "lon_max": 45.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-26T08:27:42Z",
+  "point": null,
+  "stats": {
+    "min": -19.08,
+    "max": 17.95,
+    "mean": 4.23,
+    "unit": "deg C"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 10'\n'set ylint 5'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'set rgb 20  30  71 215'\n'set rgb 21  20  91 226'\n'set rgb 22  33 119 236'\n'set rgb 23  46 147 246'\n'set rgb 24 100 184 251'\n'set rgb 25 162 222 255'\n'set rgb 26 188 238 187'\n'set rgb 27 137 221 137'\n'set rgb 28  97 203 106'\n'set rgb 29  74 191  79'\n'set rgb 30 136 210  73'\n'set rgb 31 194 226  67'\n'set rgb 32 230 229  60'\n'set clevs -15 -12 -9 -6 -3 0 3 6 9 12 15 18'\n'set ccols 20 21 22 23 24 25 26 27 28 29 30 31 32'\n'd TMAX_2m - 273.15'\n'run cbarn.gs deg C'\n'set gxout contour'\n'set clevs 0'\n'set ccolor 90'\n'set cstyle 2'\n'set cthick 6'\n'set clopts 90 5 0.10'\n'set clab masked'\n'd TMAX_2m - 273.15'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 2m Max Temperature [deg C]'\n'set string 91 c 4 0'\n'set strsiz 0.090 0.102'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-26 00Z | Valid: Tue 2027-01-05 00Z (+240h) | Min: -19.08 / Max: 17.95 deg C'",
+  "error": "",
+  "units": {
+    "TMAX_2m": "deg C"
+  },
+  "grib_meta": {
+    "TMAX_2m": {
+      "step_range": "234-240",
+      "span_hours": 6,
+      "step_type": "max"
+    }
+  },
+  "image": "output/wxm_be2a79507c26.png"
+}
