@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_e46206938b77",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "Surface Snow Depth - GFS 20261226 06Z +372h",
+    "date": "20261226",
+    "run": "06",
+    "hour": 372,
+    "image": "output/wxm_e46206938b77.png",
+    "json": "output/wxm_e46206938b77.json",
+    "custom_script": false,
+    "created_at": "2026-12-26T15:30:04Z"
+  },
+  {
     "id": "wxm_c0878a64e4a4",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_f187dbdae4c7.json",
     "custom_script": true,
     "created_at": "2026-12-25T22:58:28Z"
-  },
-  {
-    "id": "wxm_28e9885e218b",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261225 06Z +384h",
-    "date": "20261225",
-    "run": "06",
-    "hour": 384,
-    "image": "output/wxm_28e9885e218b.png",
-    "json": "output/wxm_28e9885e218b.json",
-    "custom_script": true,
-    "created_at": "2026-12-25T22:56:10Z"
   }
 ]
