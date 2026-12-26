@@ -1,0 +1,39 @@
+{
+  "id": "wxm_99529b7324a8",
+  "status": "ok",
+  "title": "850 hPa Temperature - GFS 20261226 06Z +024h",
+  "date": "20261226",
+  "run": "06",
+  "hour": 24,
+  "valid_time": "2026-12-27T06:00:00Z",
+  "domain": {
+    "lat_min": 37.0,
+    "lat_max": 39.0,
+    "lon_min": 23.0,
+    "lon_max": 25.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-26T13:52:03Z",
+  "point": null,
+  "stats": {
+    "min": -2.75,
+    "max": 2.25,
+    "mean": -0.62,
+    "unit": "deg C"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 0.5'\n'set ylint 0.5'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'set rgb 20 118 195 252'\n'set rgb 21 141 209 254'\n'set rgb 22 162 222 255'\n'set rgb 23 199 236 255'\n'set rgb 24 205 244 205'\n'set rgb 25 188 238 187'\n'set rgb 26 168 232 167'\n'set clevs -3 -2 -1 0 1 2'\n'set ccols 20 21 22 23 24 25 26'\n'd TMP_850mb - 273.15'\n'run cbarn.gs deg C'\n'set gxout contour'\n'set cint 1'\n'set rgb 85 20 24 32'\n'set ccolor 85'\n'set cthick 5'\n'set clopts 85 5 0.095'\n'set clab masked'\n'd TMP_850mb - 273.15'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 850 hPa Temperature [deg C] + 850 hPa Temperature (deg C)'\n'set string 91 c 4 0'\n'set strsiz 0.090 0.102'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-26 06Z | Valid: Sun 2026-12-27 06Z (+024h) | Min: -2.75 / Max: 2.25 deg C'",
+  "error": "",
+  "units": {
+    "TMP_850mb": "deg C"
+  },
+  "grib_meta": {
+    "TMP_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_99529b7324a8.png"
+}
