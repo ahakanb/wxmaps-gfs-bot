@@ -1,0 +1,54 @@
+{
+  "id": "wxm_5f096b8e11f6",
+  "status": "ok",
+  "title": "Surface Sensible Heat Flux - GFS 20261226 12Z +024h",
+  "date": "20261226",
+  "run": "12",
+  "hour": 24,
+  "valid_time": "2026-12-27T12:00:00Z",
+  "domain": {
+    "lat_min": 0.0,
+    "lat_max": 90.0,
+    "lon_min": 0.0,
+    "lon_max": 90.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-26T19:07:41Z",
+  "point": {
+    "requested": {
+      "lat": 42.5326,
+      "lon": 88.5996
+    },
+    "grid": {
+      "lat": 42.5,
+      "lon": 88.5
+    },
+    "values": {
+      "SHTFL_sfc": 30.468
+    },
+    "units": {
+      "SHTFL_sfc": "W/m2"
+    }
+  },
+  "stats": {
+    "min": -107.23,
+    "max": 535.97,
+    "mean": 45.27,
+    "unit": "W/m2"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 10'\n'set ylint 15'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'set rgb 20  58  22 118'\n'set rgb 21  61  62 185'\n'set rgb 22  38 126 222'\n'set rgb 23  85 192 236'\n'set rgb 24 138 225 195'\n'set rgb 25 125 210 110'\n'set rgb 26 225 227  87'\n'set rgb 27 251 180  58'\n'set rgb 28 237  96  41'\n'set rgb 29 180  31  46'\n'set rgb 30 112  12  58'\n'set clevs -50 0 50 100 150 200 250 300 350 400'\n'set ccols 20 21 22 23 24 25 26 27 28 29 30'\n'd SHTFL_sfc'\n'run cbarn.gs W/m2'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 Surface Sensible Heat Flux [W/m2]'\n'set string 91 c 4 0'\n'set strsiz 0.090 0.102'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-26 12Z | Valid: Sun 2026-12-27 12Z (+024h) | Min: -107.23 / Max: 535.97 W/m2'",
+  "error": "",
+  "units": {
+    "SHTFL_sfc": "W/m2"
+  },
+  "grib_meta": {
+    "SHTFL_sfc": {
+      "step_range": "18-24",
+      "span_hours": 6,
+      "step_type": "avg"
+    }
+  },
+  "image": "output/wxm_5f096b8e11f6.png"
+}
