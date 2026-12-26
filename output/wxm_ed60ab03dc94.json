@@ -1,0 +1,39 @@
+{
+  "id": "wxm_ed60ab03dc94",
+  "status": "ok",
+  "title": "Surface Pressure - GFS 20261226 12Z +010h",
+  "date": "20261226",
+  "run": "12",
+  "hour": 10,
+  "valid_time": "2026-12-26T22:00:00Z",
+  "domain": {
+    "lat_min": 30.0,
+    "lat_max": 46.0,
+    "lon_min": 22.0,
+    "lon_max": 48.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-26T15:33:53Z",
+  "point": null,
+  "stats": {
+    "min": 703.56,
+    "max": 1059.27,
+    "mean": 961.71,
+    "unit": "hPa"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 3'\n'set ylint 2'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'set rgb 20  58  22 118'\n'set rgb 21  66  46 166'\n'set rgb 22  46  82 198'\n'set rgb 23  38 126 222'\n'set rgb 24  60 172 237'\n'set rgb 25 110 212 235'\n'set rgb 26 138 225 195'\n'set rgb 27 133 217 140'\n'set rgb 28 162 219 103'\n'set rgb 29 225 227  87'\n'set rgb 30 252 206  68'\n'set rgb 31 250 155  47'\n'set rgb 32 237  96  41'\n'set rgb 33 204  48  43'\n'set rgb 34 157  20  50'\n'set rgb 35 112  12  58'\n'set clevs 760 780 800 820 840 860 880 900 920 940 960 980 1000 1020 1040'\n'set ccols 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35'\n'd PRES_sfc / 100.0'\n'run cbarn.gs hPa'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 Surface Pressure [hPa]'\n'set string 91 c 4 0'\n'set strsiz 0.090 0.102'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-26 12Z | Valid: Sat 2026-12-26 22Z (+010h) | Min: 703.56 / Max: 1059.27 hPa'",
+  "error": "",
+  "units": {
+    "PRES_sfc": "hPa"
+  },
+  "grib_meta": {
+    "PRES_sfc": {
+      "step_range": "10",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_ed60ab03dc94.png"
+}
