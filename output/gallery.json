@@ -1,5 +1,22 @@
 [
   {
+    "id": "skw_dfd2e704d319",
+    "type": "skewt",
+    "card": null,
+    "region": "",
+    "location": "Serik, Antalya, Republic of T\u00fcrkiye",
+    "lat": 36.92,
+    "lon": 31.1,
+    "title": "Skew-T Sounding \u2014 Serik, Antalya, Republic of T\u00fcrkiye | 20261227 00Z +024h",
+    "date": "20261227",
+    "run": "00",
+    "hour": 24,
+    "image": "output/skw_dfd2e704d319.png",
+    "json": "output/skw_dfd2e704d319.json",
+    "custom_script": false,
+    "created_at": "2026-12-27T09:01:35Z"
+  },
+  {
     "id": "wxm_708e32086b64",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_3ef4f2a8e605.json",
     "custom_script": true,
     "created_at": "2026-12-26T11:46:42Z"
-  },
-  {
-    "id": "wxm_dfc381e1ed3d",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261226 06Z +186h",
-    "date": "20261226",
-    "run": "06",
-    "hour": 186,
-    "image": "output/wxm_dfc381e1ed3d.png",
-    "json": "output/wxm_dfc381e1ed3d.json",
-    "custom_script": true,
-    "created_at": "2026-12-26T11:39:04Z"
   }
 ]
