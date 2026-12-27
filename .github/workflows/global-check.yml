@@ -1,0 +1,201 @@
+name: Global Site & Block Diagnostic
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_host:
+        description: "Test edilecek domain (ornek: wxmaps.net veya xxx.workers.dev)"
+        required: true
+        default: "wxmaps.net"
+      target_path:
+        description: "Test edilecek yol (ornek: /)"
+        required: true
+        default: "/"
+  # Her gun otomatik calismasi icin asagidaki 2 satirin basindaki # isaretini kaldir:
+  # schedule:
+  #   - cron: "0 6 * * *"
+
+jobs:
+  global-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Global Accessibility & Block Check
+        env:
+          TARGET_HOST: ${{ github.event.inputs.target_host || 'wxmaps.net' }}
+          TARGET_PATH: ${{ github.event.inputs.target_path || '/' }}
+        run: |
+          python3 - << 'EOF'
+          import datetime
+          import json
+          import os
+          import socket
+          import ssl
+          import time
+          import urllib.error
+          import urllib.request
+
+          host = os.environ["TARGET_HOST"].strip().replace("https://", "").replace("http://", "").split("/")[0]
+          path = os.environ["TARGET_PATH"].strip() or "/"
+          if not path.startswith("/"):
+              path = "/" + path
+
+          # 1. Genel DNS & SSL Sertifika Kontrolu (GitHub sunucusundan dogrudan)
+          dns_info = "Hata"
+          ssl_info = "Hata"
+          try:
+              ips = sorted(set(socket.gethostbyname_ex(host)[2]))
+              dns_info = ", ".join(ips)
+          except Exception as e:
+              dns_info = f"DNS Hatasi: {e}"
+
+          try:
+              ctx = ssl.create_default_context()
+              with socket.create_connection((host, 443), timeout=10) as sock:
+                  with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                      cert = ssock.getpeercert()
+                      exp = datetime.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z")
+                      days_left = (exp - datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)).days
+                      issuer = dict(x[0] for x in cert.get("issuer", ())).get("organizationName", "Bilinmiyor")
+                      ssl_info = f"Gecerli ({days_left} gun kaldi, {issuer})"
+          except Exception as e:
+              ssl_info = f"SSL Hatasi: {e}"
+
+          # 2. Globalping ile 16 Ulkeden (Afrika, Avrupa, Amerika, Asya, Okyanusya) Canli HTTPS Testi
+          locations = [
+              {"country": "KE", "limit": 2},
+              {"country": "NG", "limit": 1},
+              {"country": "ZA", "limit": 1},
+              {"country": "EG", "limit": 1},
+              {"country": "TR", "limit": 1},
+              {"country": "DE", "limit": 1},
+              {"country": "GB", "limit": 1},
+              {"country": "FR", "limit": 1},
+              {"country": "US", "limit": 1},
+              {"country": "CA", "limit": 1},
+              {"country": "BR", "limit": 1},
+              {"country": "IN", "limit": 1},
+              {"country": "ID", "limit": 1},
+              {"country": "SG", "limit": 1},
+              {"country": "JP", "limit": 1},
+              {"country": "AU", "limit": 1},
+          ]
+
+          api_url = "https://api.globalping.io/v1/measurements"
+          payload = json.dumps({
+              "type": "http",
+              "target": host,
+              "locations": locations,
+              "measurementOptions": {
+                  "protocol": "HTTPS",
+                  "request": {
+                      "method": "GET",
+                      "path": path,
+                  },
+              },
+          }).encode("utf-8")
+
+          req = urllib.request.Request(
+              api_url,
+              data=payload,
+              headers={
+                  "Content-Type": "application/json",
+                  "User-Agent": "wxmaps-github-diag/1.0",
+              },
+              method="POST",
+          )
+
+          try:
+              with urllib.request.urlopen(req, timeout=25) as resp:
+                  mid = json.loads(resp.read().decode("utf-8"))["id"]
+          except urllib.error.HTTPError as e:
+              body = e.read().decode("utf-8", errors="ignore")
+              raise SystemExit(f"Globalping API hatasi ({e.code}): {body}")
+
+          res = {}
+          for _ in range(20):
+              time.sleep(1.5)
+              with urllib.request.urlopen(f"{api_url}/{mid}", timeout=25) as resp:
+                  res = json.loads(resp.read().decode("utf-8"))
+              if res.get("status") != "in-progress":
+                  break
+
+          def classify(data):
+              status = data.get("statusCode")
+              headers = {str(k).lower(): str(v) for k, v in (data.get("headers") or {}).items()}
+              body_sample = ((data.get("rawBody") or "") + " " + (data.get("rawOutput") or "")).lower()[:2000]
+              server = headers.get("server", "-")
+              cf_ray = headers.get("cf-ray", "-")
+              hcdn = headers.get("x-hcdn-request-id", headers.get("x-hcdn-upstream-rt", headers.get("platform", "-")))
+
+              if status is None:
+                  err_txt = (data.get("rawOutput") or "Baglanti/Zaman Asimi").strip().splitlines()[0][:60]
+                  return "🔴 HATA", f"Baglanti kurulamadi ({err_txt})", server, cf_ray, hcdn
+
+              if status >= 400:
+                  if cf_ray != "-" or "cloudflare" in server.lower():
+                      return "🔴 ENGEL", f"Cloudflare WAF/Bot (HTTP {status})", server, cf_ray, hcdn
+                  if hcdn != "-":
+                      return "🔴 ENGEL", f"Hostinger CDN/WAF (HTTP {status})", server, cf_ray, hcdn
+                  if "bitninja" in body_sample:
+                      return "🔴 ENGEL", f"BitNinja WAF (HTTP {status})", server, cf_ray, hcdn
+                  if "litespeed" in server.lower():
+                      return "🔴 ENGEL", f"Hostinger/LiteSpeed/.htaccess (HTTP {status})", server, cf_ray, hcdn
+                  return "🔴 ENGEL", f"Sunucu/Ag Engeli (HTTP {status})", server, cf_ray, hcdn
+
+              challenge_words = ["just a moment", "cf-chl", "attention required", "bitninja", "captcha", "access denied", "human verification"]
+              for w in challenge_words:
+                  if w in body_sample:
+                      src = "Cloudflare" if (cf_ray != "-" or "cloudflare" in server.lower()) else "Hostinger/WAF"
+                      return "🟡 DOGRULAMA", f"{src} Captcha/Challenge ({w})", server, cf_ray, hcdn
+
+              if status >= 300:
+                  loc = headers.get("location", "")
+                  return "🟢 YONLENDIRME", f"HTTP {status} -> {loc[:35]}", server, cf_ray, hcdn
+
+              return "🟢 ACIK", "Sorunsuz", server, cf_ray, hcdn
+
+          rows = []
+          blocked_count = 0
+          ok_count = 0
+
+          for item in res.get("results", []):
+              probe = item.get("probe", {})
+              data = item.get("result", {})
+              code = data.get("statusCode", "-")
+              ms = (data.get("timings") or {}).get("total", "-")
+              badge, reason, server, cf_ray, hcdn = classify(data)
+              if badge.startswith("🟢"):
+                  ok_count += 1
+              else:
+                  blocked_count += 1
+
+              country = probe.get("country", "?")
+              city = probe.get("city", "?")
+              net = str(probe.get("network", "?"))[:28].replace("|", "/")
+              extra = f"cf-ray:{cf_ray}" if cf_ray != "-" else (f"hcdn:{hcdn}" if hcdn != "-" else server)
+              rows.append(f"| **{country}** ({city}) | {net} | `{code}` | {ms} ms | {badge} | {reason} | `{extra}` |")
+
+          rows.sort()
+          now_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+          summary = [
+              f"# Global Erisim Raporu: `{host}{path}`",
+              "",
+              f"- **Test Zamani (UTC):** `{now_utc}`",
+              f"- **DNS IP:** `{dns_info}`",
+              f"- **SSL Sertifikasi:** {ssl_info}",
+              f"- **Sonuc Ozeti:** 🟢 `{ok_count}` Acik / 🔴🟡 `{blocked_count}` Sorunlu veya Engelli",
+              "",
+              "| Ulke / Sehir | Internet Agi (ISP) | HTTP | Sure | Durum | Teshis | Sunucu / Iz |",
+              "| :--- | :--- | :---: | :---: | :---: | :--- | :--- |",
+              *rows,
+          ]
+
+          report = "\n".join(summary)
+          print(report)
+
+          summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_file:
+              with open(summary_file, "a", encoding="utf-8") as f:
+                  f.write(report + "\n")
+          EOF
