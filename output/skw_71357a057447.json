@@ -1,0 +1,24 @@
+{
+  "id": "skw_71357a057447",
+  "status": "ok",
+  "type": "skewt",
+  "title": "Skew-T Sounding \u2014 Rivolto, Friuli Venezia Giulia, Italy | 20261227 12Z +000h",
+  "location": "Rivolto, Friuli Venezia Giulia, Italy",
+  "lat": 45.96,
+  "lon": 13.02,
+  "date": "20261227",
+  "run": "12",
+  "hour": 0,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-27T21:33:22Z",
+  "error": "",
+  "image": "output/skw_71357a057447.png",
+  "summary": {
+    "SurfacePressure": "1008 hPa",
+    "SBCAPE": "0 J/kg",
+    "MLCAPE": "0 J/kg",
+    "LCL": "919 hPa",
+    "PWAT": "16.1 mm"
+  }
+}
