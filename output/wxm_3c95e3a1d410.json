@@ -1,0 +1,136 @@
+{
+  "id": "wxm_3c95e3a1d410",
+  "status": "ok",
+  "title": "wxmaps.net 20261228 12Z +024h",
+  "date": "20261228",
+  "run": "12",
+  "hour": 24,
+  "valid_time": "2026-12-29T12:00:00Z",
+  "domain": {
+    "lat_min": 34.0,
+    "lat_max": 42.0,
+    "lon_min": 19.0,
+    "lon_max": 29.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-28T19:57:29Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "* GREECE & ATTICA - 4-PANEL WET-BULB & SNOW LEVEL SUITE (ALL-IN-ONE)\n'set lat 34 42'\n'set lon 19 29'\n\n'q time'\nvt = subwrd(result,3)\n\n* 1. 2-step Psychrometric Wet-Bulb Temp (deg C) at 1000, 925, 850, 750, 700 hPa\n'define t10 = TMP_1000mb - 273.15'\n'define r10a = const(maskout(RH_1000mb, RH_1000mb - 1.0), 1.0, -u)'\n'define r10 = const(maskout(r10a, 100.0 - r10a), 100.0, -u)'\n'define es10 = 6.112 * exp((17.67 * t10) / (t10 + 243.5))'\n'define ea10 = es10 * (r10 / 100.0)'\n'define s10a = es10 * 4302.645 / ((t10 + 243.5) * (t10 + 243.5))'\n'define tw10a = t10 - (es10 - ea10) / (s10a + 0.660)'\n'define tm10 = 0.5 * (t10 + tw10a)'\n'define es10m = 6.112 * exp((17.67 * tm10) / (tm10 + 243.5))'\n'define s10b = es10m * 4302.645 / ((tm10 + 243.5) * (tm10 + 243.5))'\n'define tw10 = t10 - (es10 - ea10) / (s10b + 0.660)'\n\n'define t92 = TMP_925mb - 273.15'\n'define r92a = const(maskout(RH_925mb, RH_925mb - 1.0), 1.0, -u)'\n'define r92 = const(maskout(r92a, 100.0 - r92a), 100.0, -u)'\n'define es92 = 6.112 * exp((17.67 * t92) / (t92 + 243.5))'\n'define ea92 = es92 * (r92 / 100.0)'\n'define s92a = es92 * 4302.645 / ((t92 + 243.5) * (t92 + 243.5))'\n'define tw92a = t92 - (es92 - ea92) / (s92a + 0.6105)'\n'define tm92 = 0.5 * (t92 + tw92a)'\n'define es92m = 6.112 * exp((17.67 * tm92) / (tm92 + 243.5))'\n'define s92b = es92m * 4302.645 / ((tm92 + 243.5) * (tm92 + 243.5))'\n'define tw92 = t92 - (es92 - ea92) / (s92b + 0.6105)'\n\n'define t85 = TMP_850mb - 273.15'\n'define r85a = const(maskout(RH_850mb, RH_850mb - 1.0), 1.0, -u)'\n'define r85 = const(maskout(r85a, 100.0 - r85a), 100.0, -u)'\n'define es85 = 6.112 * exp((17.67 * t85) / (t85 + 243.5))'\n'define ea85 = es85 * (r85 / 100.0)'\n'define s85a = es85 * 4302.645 / ((t85 + 243.5) * (t85 + 243.5))'\n'define tw85a = t85 - (es85 - ea85) / (s85a + 0.561)'\n'define tm85 = 0.5 * (t85 + tw85a)'\n'define es85m = 6.112 * exp((17.67 * tm85) / (tm85 + 243.5))'\n'define s85b = es85m * 4302.645 / ((tm85 + 243.5) * (tm85 + 243.5))'\n'define tw85 = t85 - (es85 - ea85) / (s85b + 0.561)'\n\n'define t75 = TMP_750mb - 273.15'\n'define r75a = const(maskout(RH_750mb, RH_750mb - 1.0), 1.0, -u)'\n'define r75 = const(maskout(r75a, 100.0 - r75a), 100.0, -u)'\n'define es75 = 6.112 * exp((17.67 * t75) / (t75 + 243.5))'\n'define ea75 = es75 * (r75 / 100.0)'\n'define s75a = es75 * 4302.645 / ((t75 + 243.5) * (t75 + 243.5))'\n'define tw75a = t75 - (es75 - ea75) / (s75a + 0.495)'\n'define tm75 = 0.5 * (t75 + tw75a)'\n'define es75m = 6.112 * exp((17.67 * tm75) / (tm75 + 243.5))'\n'define s75b = es75m * 4302.645 / ((tm75 + 243.5) * (tm75 + 243.5))'\n'define tw75 = t75 - (es75 - ea75) / (s75b + 0.495)'\n\n'define t70 = TMP_700mb - 273.15'\n'define r70a = const(maskout(RH_700mb, RH_700mb - 1.0), 1.0, -u)'\n'define r70 = const(maskout(r70a, 100.0 - r70a), 100.0, -u)'\n'define es70 = 6.112 * exp((17.67 * t70) / (t70 + 243.5))'\n'define ea70 = es70 * (r70 / 100.0)'\n'define s70a = es70 * 4302.645 / ((t70 + 243.5) * (t70 + 243.5))'\n'define tw70a = t70 - (es70 - ea70) / (s70a + 0.462)'\n'define tm70 = 0.5 * (t70 + tw70a)'\n'define es70m = 6.112 * exp((17.67 * tm70) / (tm70 + 243.5))'\n'define s70b = es70m * 4302.645 / ((tm70 + 243.5) * (tm70 + 243.5))'\n'define tw70 = t70 - (es70 - ea70) / (s70b + 0.462)'\n\n* 2. Top-Down Wet-Bulb Zero Height (WBZ0, m ASL) - NO terrain clamp, NO 0m artifacts\n'define z0 = 0.0 * tw10'\n\n'define m1 = const(maskout(0.0 * tw10 + 1.0, tw10 - 0.001), 0.0, -u)'\n'define d1 = abs(tw10 - tw92) + 0.001'\n'define f1a = const(maskout(tw10 / d1, 1.0 - tw10 / d1), 1.0, -u)'\n'define f1 = const(maskout(f1a, f1a), 0.0, -u)'\n'define z1 = HGT_1000mb + (HGT_925mb - HGT_1000mb) * f1'\n'define z0 = m1 * z1 + (1.0 - m1) * z0'\n\n'define m2 = const(maskout(0.0 * tw92 + 1.0, tw92 - 0.001), 0.0, -u)'\n'define d2 = abs(tw92 - tw85) + 0.001'\n'define f2a = const(maskout(tw92 / d2, 1.0 - tw92 / d2), 1.0, -u)'\n'define f2 = const(maskout(f2a, f2a), 0.0, -u)'\n'define z2 = HGT_925mb + (HGT_850mb - HGT_925mb) * f2'\n'define z0 = m2 * z2 + (1.0 - m2) * z0'\n\n'define m3 = const(maskout(0.0 * tw85 + 1.0, tw85 - 0.001), 0.0, -u)'\n'define d3 = abs(tw85 - tw75) + 0.001'\n'define f3a = const(maskout(tw85 / d3, 1.0 - tw85 / d3), 1.0, -u)'\n'define f3 = const(maskout(f3a, f3a), 0.0, -u)'\n'define z3 = HGT_850mb + (HGT_750mb - HGT_850mb) * f3'\n'define z0 = m3 * z3 + (1.0 - m3) * z0'\n\n'define m4 = const(maskout(0.0 * tw75 + 1.0, tw75 - 0.001), 0.0, -u)'\n'define d4 = abs(tw75 - tw70) + 0.001'\n'define f4a = const(maskout(tw75 / d4, 1.0 - tw75 / d4), 1.0, -u)'\n'define f4 = const(maskout(f4a, f4a), 0.0, -u)'\n'define z4 = HGT_750mb + (HGT_700mb - HGT_750mb) * f4'\n'define z0 = m4 * z4 + (1.0 - m4) * z0'\n\n'define m5 = const(maskout(0.0 * tw70 + 1.0, tw70 - 0.001), 0.0, -u)'\n'define z5 = HGT_700mb + tw70 * 180.0'\n'define z0 = m5 * z5 + (1.0 - m5) * z0'\n\n'define wbz0 = const(maskout(z0, z0), 0.0, -u)'\n\n* 3. Operational Snow Level ASL, Dry-Bulb ISO 0 & 1000-500 hPa Thickness (dam)\n'define thk = (HGT_500mb - HGT_1000mb) / 10.0'\n'define dynraw = const(maskout((536.0 - thk) * 15.0, 536.0 - thk), 0.0, -u)'\n'define dyn = const(maskout(dynraw, 120.0 - dynraw), 120.0, -u)'\n'define prmmh = PRATE_sfc * 3600.0'\n'define pdrop = const(maskout(prmmh * 30.0, 150.0 - prmmh * 30.0), 150.0, -u)'\n'define snowraw = wbz0 - 180.0 - dyn - pdrop'\n'define snowlvl = const(maskout(snowraw, snowraw), 0.0, -u)'\n'define iso0 = const(maskout(HGT_0c, HGT_0c), 0.0, -u)'\n\n* 4. Shared Publication Palette (RGB 21..35) & Overlay Colors (41..45)\n'set rgb 21  92  34 175'\n'set rgb 22  62  68 215'\n'set rgb 23  32 118 240'\n'set rgb 24  48 168 242'\n'set rgb 25  78 208 214'\n'set rgb 26  72 204 128'\n'set rgb 27 132 218  78'\n'set rgb 28 206 232  76'\n'set rgb 29 254 226  78'\n'set rgb 30 254 178  58'\n'set rgb 31 248 122  44'\n'set rgb 32 228  64  48'\n'set rgb 33 196  38  98'\n'set rgb 34 148  30 144'\n'set rgb 35  88  22 112'\n\n'set rgb 41  12  95  38'\n'set rgb 42 225  95  10'\n'set rgb 43 255 255 255'\n'set rgb 44  10  45 145'\n'set rgb 45 215  30  35'\n\n* ======================================================================\n* PANEL 1 (TOP-LEFT): GREECE | WET-BULB ZERO (WBZ0) [m ASL]\n* ======================================================================\n'set vpage 0.12 5.48 4.38 7.82'\n'q gxinfo'\npg = sublin(result,2)\npx = subwrd(pg,4)\npy = subwrd(pg,6)\n'set parea 0.95 'px-0.25' 0.58 'py-0.78\n'set lat 34 42'\n'set lon 19 29'\n'set grads off'\n'set mpdset hires'\n'set poli on'\n'set mpdraw on'\n'set map 90 1 4'\n'set grid on 5 92'\n'set xlint 2'\n'set ylint 2'\n'set xlopts 90 4 0.19'\n'set ylopts 90 4 0.19'\n\n'set gxout shaded'\n'set csmooth on'\n'set clevs 100 200 300 400 500 600 800 1000 1200 1400 1600 1800 2000 2400'\n'set ccols 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35'\n'd wbz0'\n\n'set gxout contour'\n'set clevs 200 400 600 800 1000 1200 1400 1600 1800 2000 2400'\n'set ccolor 41'\n'set cstyle 1'\n'set cthick 4'\n'set clopts 41 4 0.16'\n'set clab masked'\n'd wbz0'\n\n'q gxinfo'\nr3 = sublin(result,3)\nr4 = sublin(result,4)\nxm = (subwrd(r3,4) + subwrd(r3,6)) / 2\nyt = subwrd(r4,6) + 0.34\n'set string 90 c 6 0'\n'set strsiz 0.24 0.27'\n'draw string 'xm' 'yt' 1. Greece | Wet-Bulb Zero (WBZ0) [m]'\n\ncn.1 = 'Thessaloniki' ; clat.1 = 40.64 ; clon.1 = 22.94\ncn.2 = 'Ioannina'     ; clat.2 = 39.66 ; clon.2 = 20.85\ncn.3 = 'Larissa'      ; clat.3 = 39.64 ; clon.3 = 22.42\ncn.4 = 'Patra'        ; clat.4 = 38.25 ; clon.4 = 21.73\ncn.5 = 'Athens'       ; clat.5 = 37.98 ; clon.5 = 23.73\ncn.6 = 'Heraklion'    ; clat.6 = 35.34 ; clon.6 = 25.14\ni = 1\nwhile (i <= 6)\n  'q w2xy 'clon.i' 'clat.i\n  cx = subwrd(result,3)\n  cy = subwrd(result,6)\n  tx = cx + 0.12\n  ty = cy + 0.03\n  txs = tx + 0.025\n  tys = ty - 0.02\n  'set line 43'\n  'draw mark 3 'cx' 'cy' 0.15'\n  'set line 90'\n  'draw mark 3 'cx' 'cy' 0.09'\n  'set string 43 l 6 0'\n  'set strsiz 0.155 0.175'\n  'draw string 'txs' 'tys' 'cn.i\n  'set string 90 l 5 0'\n  'set strsiz 0.155 0.175'\n  'draw string 'tx' 'ty' 'cn.i\n  i = i + 1\nendwhile\n\n* ======================================================================\n* PANEL 2 (TOP-RIGHT): GREECE | REALISTIC SNOW LEVEL [m ASL]\n* ======================================================================\n'set vpage 5.56 10.92 4.38 7.82'\n'q gxinfo'\npg = sublin(result,2)\npx = subwrd(pg,4)\npy = subwrd(pg,6)\n'set parea 0.95 'px-0.25' 0.58 'py-0.78\n'set lat 34 42'\n'set lon 19 29'\n'set grads off'\n'set mpdset hires'\n'set poli on'\n'set mpdraw on'\n'set map 90 1 4'\n'set grid on 5 92'\n'set xlint 2'\n'set ylint 2'\n'set xlopts 90 4 0.19'\n'set ylopts 90 4 0.19'\n\n'set gxout shaded'\n'set csmooth on'\n'set clevs 100 200 300 400 500 600 800 1000 1200 1400 1600 1800 2000 2400'\n'set ccols 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35'\n'd snowlvl'\n\n'set gxout contour'\n'set clevs 200 400 600 800 1000 1200 1400 1600 1800 2000 2400'\n'set ccolor 41'\n'set cstyle 1'\n'set cthick 4'\n'set clopts 41 4 0.16'\n'set clab masked'\n'd snowlvl'\n\n'q gxinfo'\nr3 = sublin(result,3)\nr4 = sublin(result,4)\nxm = (subwrd(r3,4) + subwrd(r3,6)) / 2\nyt = subwrd(r4,6) + 0.34\n'set string 90 c 6 0'\n'set strsiz 0.24 0.27'\n'draw string 'xm' 'yt' 2. Greece | Realistic Snow Level [m]'\n\ni = 1\nwhile (i <= 6)\n  'q w2xy 'clon.i' 'clat.i\n  cx = subwrd(result,3)\n  cy = subwrd(result,6)\n  tx = cx + 0.12\n  ty = cy + 0.03\n  txs = tx + 0.025\n  tys = ty - 0.02\n  'set line 43'\n  'draw mark 3 'cx' 'cy' 0.15'\n  'set line 90'\n  'draw mark 3 'cx' 'cy' 0.09'\n  'set string 43 l 6 0'\n  'set strsiz 0.155 0.175'\n  'draw string 'txs' 'tys' 'cn.i\n  'set string 90 l 5 0'\n  'set strsiz 0.155 0.175'\n  'draw string 'tx' 'ty' 'cn.i\n  i = i + 1\nendwhile\n\n* ======================================================================\n* PANEL 3 (BOTTOM-LEFT): STEREA - PELOPONNESE - ATTICA | SNOW & ISO 0C\n* ======================================================================\n'set vpage 0.12 5.48 0.86 4.30'\n'q gxinfo'\npg = sublin(result,2)\npx = subwrd(pg,4)\npy = subwrd(pg,6)\n'set parea 0.95 'px-0.25' 0.58 'py-0.78\n'set lat 36.5 39.0'\n'set lon 21.0 24.8'\n'set grads off'\n'set mpdset hires'\n'set poli on'\n'set mpdraw on'\n'set map 90 1 4'\n'set grid on 5 92'\n'set xlint 1'\n'set ylint 0.5'\n'set xlopts 90 4 0.19'\n'set ylopts 90 4 0.19'\n\n'set gxout shaded'\n'set csmooth on'\n'set clevs 100 200 300 400 500 600 800 1000 1200 1400 1600 1800 2000 2400'\n'set ccols 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35'\n'd snowlvl'\n\n'set gxout contour'\n'set clevs 100 200 300 400 500 600 700 800 900 1000 1100 1200 1400 1600 1800 2000'\n'set ccolor 41'\n'set cstyle 1'\n'set cthick 4'\n'set clopts 41 4 0.155'\n'set clab masked'\n'd snowlvl'\n\n'set gxout contour'\n'set clevs 200 400 600 800 1000 1200 1400 1600 1800 2000 2200'\n'set ccolor 90'\n'set cstyle 2'\n'set cthick 3'\n'set clopts 90 4 0.145'\n'set clab masked'\n'd iso0'\n\n'q gxinfo'\nr3 = sublin(result,3)\nr4 = sublin(result,4)\nxm = (subwrd(r3,4) + subwrd(r3,6)) / 2\nyt = subwrd(r4,6) + 0.34\n'set string 90 c 6 0'\n'set strsiz 0.22 0.25'\n'draw string 'xm' 'yt' 3. Sterea-Peloponnese | Snow(Grn) & ISO0(Blk)'\n\nrc.1 = 'Patra'      ; rlat.1 = 38.25 ; rlon.1 = 21.73\nrc.2 = 'Pyrgos'     ; rlat.2 = 37.69 ; rlon.2 = 21.43\nrc.3 = 'Tripoli'    ; rlat.3 = 37.51 ; rlon.3 = 22.37\nrc.4 = 'Thiva'      ; rlat.4 = 38.32 ; rlon.4 = 23.32\nrc.5 = 'Chalkida'   ; rlat.5 = 38.46 ; rlon.5 = 23.60\nrc.6 = 'Athens'     ; rlat.6 = 37.98 ; rlon.6 = 23.73\ni = 1\nwhile (i <= 6)\n  'q w2xy 'rlon.i' 'rlat.i\n  cx = subwrd(result,3)\n  cy = subwrd(result,6)\n  tx = cx + 0.12\n  ty = cy + 0.03\n  txs = tx + 0.025\n  tys = ty - 0.02\n  'set line 43'\n  'draw mark 3 'cx' 'cy' 0.15'\n  'set line 90'\n  'draw mark 3 'cx' 'cy' 0.09'\n  'set string 43 l 6 0'\n  'set strsiz 0.16 0.18'\n  'draw string 'txs' 'tys' 'rc.i\n  'set string 90 l 5 0'\n  'set strsiz 0.16 0.18'\n  'draw string 'tx' 'ty' 'rc.i\n  i = i + 1\nendwhile\n\n* ======================================================================\n* PANEL 4 (BOTTOM-RIGHT): ATTICA | 4-LAYER DIAGNOSTIC\n* ======================================================================\n'set vpage 5.56 10.92 0.86 4.30'\n'q gxinfo'\npg = sublin(result,2)\npx = subwrd(pg,4)\npy = subwrd(pg,6)\n'set parea 0.95 'px-0.25' 0.58 'py-0.78\n'set lat 37.0 39.0'\n'set lon 23.0 25.0'\n'set grads off'\n'set mpdset hires'\n'set poli on'\n'set mpdraw on'\n'set map 90 1 4'\n'set grid on 5 92'\n'set xlint 0.5'\n'set ylint 0.5'\n'set xlopts 90 4 0.19'\n'set ylopts 90 4 0.19'\n\n'set gxout shaded'\n'set csmooth on'\n'set clevs 100 200 300 400 500 600 800 1000 1200 1400 1600 1800 2000 2400'\n'set ccols 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35'\n'd snowlvl'\n\n'set gxout contour'\n'set clevs 100 150 200 250 300 350 400 450 500 600 700 800 900 1000 1100 1200 1400 1600 1800 2000'\n'set ccolor 41'\n'set cstyle 1'\n'set cthick 4'\n'set clopts 41 4 0.155'\n'set clab masked'\n'd snowlvl'\n\n'set gxout contour'\n'set clevs 200 400 600 800 1000 1200 1400 1600 1800 2000'\n'set ccolor 42'\n'set cstyle 2'\n'set cthick 3'\n'set clab off'\n'd wbz0'\n\n'set gxout contour'\n'set clevs 200 400 600 800 1000 1200 1400 1600 1800 2000'\n'set ccolor 43'\n'set cstyle 3'\n'set cthick 3'\n'set clab off'\n'd iso0'\n\n'set gxout contour'\n'set cint 2'\n'set ccolor 44'\n'set cstyle 1'\n'set cthick 4'\n'set clopts 44 5 0.16'\n'set clab masked'\n'd thk'\n\n'q gxinfo'\nr3 = sublin(result,3)\nr4 = sublin(result,4)\nxm = (subwrd(r3,4) + subwrd(r3,6)) / 2\nyt = subwrd(r4,6) + 0.34\n'set string 90 c 6 0'\n'set strsiz 0.21 0.24'\n'draw string 'xm' 'yt' 4. Attica | Snow(Grn) WBZ(Org) ISO0(Wht) dam(Blu)'\n\nac.1 = 'Athens'     ; alat.1 = 37.98 ; alon.1 = 23.73\nac.2 = 'Marathonas' ; alat.2 = 38.15 ; alon.2 = 23.96\nac.3 = 'Chalkida'   ; alat.3 = 38.46 ; alon.3 = 23.60\nac.4 = 'Thiva'      ; alat.4 = 38.32 ; alon.4 = 23.32\nac.5 = 'Lavrio'     ; alat.5 = 37.71 ; alon.5 = 24.06\ni = 1\nwhile (i <= 5)\n  'q w2xy 'alon.i' 'alat.i\n  cx = subwrd(result,3)\n  cy = subwrd(result,6)\n  tx = cx + 0.14\n  ty = cy + 0.03\n  txs = tx + 0.025\n  tys = ty - 0.02\n  'set line 43'\n  'draw mark 3 'cx' 'cy' 0.16'\n  'set line 90'\n  'draw mark 3 'cx' 'cy' 0.10'\n  'set string 43 l 6 0'\n  'set strsiz 0.17 0.19'\n  'draw string 'txs' 'tys' 'ac.i\n  'set string 90 l 5 0'\n  'set strsiz 0.17 0.19'\n  'draw string 'tx' 'ty' 'ac.i\n  i = i + 1\nendwhile\n\n* ======================================================================\n* GLOBAL HEADER & SHARED HORIZONTAL COLORBAR (100..2400 m ASL)\n* ======================================================================\n'set vpage off'\n'set string 90 c 6 0'\n'set strsiz 0.155 0.175'\n'draw string 5.50 8.22 GREECE & ATTICA - 4-PANEL WET-BULB & SNOW LEVEL SUITE [m ASL]'\n'set string 91 c 4 0'\n'set strsiz 0.100 0.112'\n'draw string 5.50 7.97 GFS 0.25 deg | Valid: 'vt' | 5-Level Top-Down Psychrometric Wet-Bulb + Capped Cooling (No Terrain Clamp)'\n\nlv.1 = '100'  ; lv.2 = '200'  ; lv.3 = '300'  ; lv.4 = '400'  ; lv.5 = '500'\nlv.6 = '600'  ; lv.7 = '800'  ; lv.8 = '1000' ; lv.9 = '1200' ; lv.10 = '1400'\nlv.11 = '1600'; lv.12 = '1800'; lv.13 = '2000'; lv.14 = '2400'\n\nbx1 = 1.05\nbx2 = 9.45\nyb = 0.56\nytb = 0.74\nym = 0.65\nyl = 0.50\nbw = (bx2 - bx1) / 15\n\nk = 1\nwhile (k <= 15)\n  col = 20 + k\n  x1 = bx1 + (k - 1) * bw\n  x2 = x1 + bw\n  if (k = 1)\n    'set line 'col\n    'draw polyf 'x1' 'ym' 'x2' 'yb' 'x2' 'ytb\n    'set line 90 1 2'\n    'draw line 'x1' 'ym' 'x2' 'yb\n    'draw line 'x2' 'yb' 'x2' 'ytb\n    'draw line 'x2' 'ytb' 'x1' 'ym\n  else\n    if (k = 15)\n      'set line 'col\n      'draw polyf 'x1' 'yb' 'x2' 'ym' 'x1' 'ytb\n      'set line 90 1 2'\n      'draw line 'x1' 'yb' 'x2' 'ym\n      'draw line 'x2' 'ym' 'x1' 'ytb\n      'draw line 'x1' 'ytb' 'x1' 'yb\n    else\n      'set line 'col\n      'draw recf 'x1' 'yb' 'x2' 'ytb\n      'set line 90 1 2'\n      'draw rec 'x1' 'yb' 'x2' 'ytb\n    endif\n  endif\n  if (k <= 14)\n    'set string 90 tc 4 0'\n    'set strsiz 0.082 0.094'\n    'draw string 'x2' 'yl' 'lv.k\n  endif\n  k = k + 1\nendwhile\n\n'set string 90 l 5 0'\n'set strsiz 0.095 0.105'\n'draw string 9.56 'ym' [m ASL]'",
+  "error": "",
+  "units": {
+    "HGT_0c": "gpm",
+    "HGT_1000mb": "gpm",
+    "HGT_500mb": "gpm",
+    "HGT_700mb": "gpm",
+    "HGT_750mb": "gpm",
+    "HGT_850mb": "gpm",
+    "HGT_925mb": "gpm",
+    "PRATE_sfc": "mm/h",
+    "RH_1000mb": "%",
+    "RH_700mb": "%",
+    "RH_750mb": "%",
+    "RH_850mb": "%",
+    "RH_925mb": "%",
+    "TMP_1000mb": "deg C",
+    "TMP_700mb": "deg C",
+    "TMP_750mb": "deg C",
+    "TMP_850mb": "deg C",
+    "TMP_925mb": "deg C"
+  },
+  "grib_meta": {
+    "HGT_0c": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_1000mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_500mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_700mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_750mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_925mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRATE_sfc": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_1000mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_700mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_750mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_925mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_1000mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_700mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_750mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_925mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_3c95e3a1d410.png"
+}
