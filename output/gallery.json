@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_584715c2de86",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261227 18Z +246h",
+    "date": "20261227",
+    "run": "18",
+    "hour": 246,
+    "image": "output/wxm_584715c2de86.png",
+    "json": "output/wxm_584715c2de86.json",
+    "custom_script": true,
+    "created_at": "2026-12-28T11:10:40Z"
+  },
+  {
     "id": "wxm_66f0ad40ead4",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_fc994aaaf2ab.json",
     "custom_script": true,
     "created_at": "2026-12-26T19:12:57Z"
-  },
-  {
-    "id": "wxm_5f096b8e11f6",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "Surface Sensible Heat Flux - GFS 20261226 12Z +024h",
-    "date": "20261226",
-    "run": "12",
-    "hour": 24,
-    "image": "output/wxm_5f096b8e11f6.png",
-    "json": "output/wxm_5f096b8e11f6.json",
-    "custom_script": false,
-    "created_at": "2026-12-26T19:07:41Z"
   }
 ]
