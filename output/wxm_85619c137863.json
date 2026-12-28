@@ -1,0 +1,106 @@
+{
+  "id": "wxm_85619c137863",
+  "status": "ok",
+  "title": "wxmaps.net 20261228 06Z +024h",
+  "date": "20261228",
+  "run": "06",
+  "hour": 24,
+  "valid_time": "2026-12-29T06:00:00Z",
+  "domain": {
+    "lat_min": 34.0,
+    "lat_max": 44.0,
+    "lon_min": 24.0,
+    "lon_max": 46.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-28T14:12:50Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "* WXMAPS FULL AUDIT PART 1 - SURFACE, PRECIP, SNOW LEVEL & CLOUDS (12 PANELS)\n'set lat 34 44'\n'set lon 24 46'\n\n'set rgb 21  40  20 120'\n'set rgb 22  35  75 200'\n'set rgb 23  45 145 240'\n'set rgb 24  95 205 245'\n'set rgb 25 160 235 210'\n'set rgb 26 115 210 115'\n'set rgb 27 210 230  85'\n'set rgb 28 255 215  55'\n'set rgb 29 252 150  35'\n'set rgb 30 230  65  35'\n'set rgb 31 175  20  65'\n'set rgb 32 110  10  95'\n\n'q time'\nvt = subwrd(result,3)\n\n'define t2c = TMP_2m - 273.15'\n'define td2c = DPT_2m - 273.15'\n'define rh2 = RH_2m'\n'define mslp = PRMSL_msl / 100.0'\n'define w10kt = mag(UGRD_10m,VGRD_10m) * 1.94384'\n'define gustkt = GUST_sfc * 1.94384'\n'define apcp = APCP_sfc'\n'define prate = PRATE_sfc * 3600.0'\n'define pwat = PWAT_clm'\n'define snowasl = const(maskout(HGT_0c,HGT_0c),0,-u)'\n'define snodcm = SNOD_sfc * 100.0'\n'define cld = TCDC_eatm'\n\nexpr.1 = 't2c'     ; lbl.1  = '1. 2m Temp [C]'       ; ovl.1  = 'zero'\nexpr.2 = 'td2c'    ; lbl.2  = '2. 2m Dewpoint [C]'   ; ovl.2  = 'none'\nexpr.3 = 'rh2'     ; lbl.3  = '3. 2m RH [%]'         ; ovl.3  = 'none'\nexpr.4 = 'mslp'    ; lbl.4  = '4. MSLP [hPa]'        ; ovl.4  = 'cnt4'\nexpr.5 = 'w10kt'   ; lbl.5  = '5. 10m Wind [kt]'     ; ovl.5  = 'barb10'\nexpr.6 = 'gustkt'  ; lbl.6  = '6. Surface Gust [kt]' ; ovl.6  = 'none'\nexpr.7 = 'apcp'    ; lbl.7  = '7. Precip Acc [mm]'   ; ovl.7  = 'none'\nexpr.8 = 'prate'   ; lbl.8  = '8. Precip Rate [mm/h]'; ovl.8  = 'none'\nexpr.9 = 'pwat'    ; lbl.9  = '9. Column PWAT [mm]'  ; ovl.9  = 'none'\nexpr.10 = 'snowasl'; lbl.10 = '10. 0C Level ASL [m]' ; ovl.10 = 'cnt500'\nexpr.11 = 'snodcm' ; lbl.11 = '11. Snow Depth [cm]'  ; ovl.11 = 'none'\nexpr.12 = 'cld'    ; lbl.12 = '12. Total Cloud [%]'  ; ovl.12 = 'none'\n\ncol_x1.1 = 0.08 ; col_x2.1 = 2.74\ncol_x1.2 = 2.80 ; col_x2.2 = 5.46\ncol_x1.3 = 5.52 ; col_x2.3 = 8.18\ncol_x1.4 = 8.24 ; col_x2.4 = 10.90\n\nrow_y1.1 = 5.42 ; row_y2.1 = 7.86\nrow_y1.2 = 2.92 ; row_y2.2 = 5.36\nrow_y1.3 = 0.42 ; row_y2.3 = 2.86\n\np = 1\nr = 1\nc = 1\nwhile (p <= 12)\n  vx1 = col_x1.c ; vx2 = col_x2.c\n  vy1 = row_y1.r ; vy2 = row_y2.r\n\n  'set vpage 'vx1' 'vx2' 'vy1' 'vy2\n  'q gxinfo'\n  pg = sublin(result,2)\n  px = subwrd(pg,4)\n  py = subwrd(pg,6)\n  px1 = 1.05\n  px2 = px - 0.30\n  py1 = 0.85\n  py2 = py - 1.55\n  'set parea 'px1' 'px2' 'py1' 'py2\n\n  'set grads off'\n  'set mpdset hires'\n  'set poli on'\n  'set mpdraw on'\n  'set map 90 1 3'\n  'set grid on 5 92'\n  'set xlint 5'\n  'set ylint 3'\n  'set xlopts 90 3 0.32'\n  'set ylopts 90 3 0.32'\n\n  ex = expr.p\n  'set gxout stat'\n  'd 'ex\n  sres = result\n  mn = 'NA'\n  mx = 'NA'\n  k = 1\n  while (k <= 20)\n    ln = sublin(sres,k)\n    if (ln = '')\n      k = 99\n    else\n      if (subwrd(ln,1) = 'Min,')\n        mn = subwrd(ln,4)\n        mx = subwrd(ln,5)\n      endif\n      k = k + 1\n    endif\n  endwhile\n\n  stat_txt = 'Min: 'mn' | Max: 'mx\n  if (mn != 'NA' & mx != 'NA' & mn != 'Undef' & mx != 'Undef')\n    mnf = math_format('%.1f',mn)\n    mxf = math_format('%.1f',mx)\n    stat_txt = 'Min: 'mnf' | Max: 'mxf\n  endif\n\n  'set gxout shaded'\n  'set rbcols 21 22 23 24 25 26 27 28 29 30 31 32'\n  'd 'ex\n\n  if (ovl.p = 'zero')\n    'set gxout contour'\n    'set clevs 0'\n    'set ccolor 90'\n    'set cstyle 2'\n    'set cthick 4'\n    'set clab off'\n    'd 'ex\n  endif\n  if (ovl.p = 'cnt4')\n    'set gxout contour'\n    'set cint 4'\n    'set ccolor 90'\n    'set cthick 3'\n    'set clopts 90 3 0.28'\n    'set clab masked'\n    'd 'ex\n  endif\n  if (ovl.p = 'cnt500')\n    'set gxout contour'\n    'set cint 500'\n    'set ccolor 90'\n    'set cthick 3'\n    'set clopts 90 3 0.28'\n    'set clab masked'\n    'd 'ex\n  endif\n  if (ovl.p = 'barb10')\n    'set gxout barb'\n    'set ccolor 90'\n    'set cthick 2'\n    'set digsiz 0.14'\n    'd skip(UGRD_10m*1.94384,8,8);skip(VGRD_10m*1.94384,8,8)'\n  endif\n\n  xc = (px1 + px2) / 2\n  yt1 = py2 + 0.95\n  yt2 = py2 + 0.38\n  'set string 90 c 5 0'\n  'set strsiz 0.42 0.46'\n  'draw string 'xc' 'yt1' 'lbl.p\n  'set string 91 c 4 0'\n  'set strsiz 0.34 0.38'\n  'draw string 'xc' 'yt2' 'stat_txt\n\n  p = p + 1\n  c = c + 1\n  if (c > 4)\n    c = 1\n    r = r + 1\n  endif\nendwhile\n\n'set vpage off'\n'set string 90 c 6 0'\n'set strsiz 0.15 0.17'\n'draw string 5.50 8.22 WXMAPS DIAGNOSTIC AUDIT (PART 1/2): SURFACE, PRECIP, SNOW LEVEL & CLOUDS'\n'set string 91 c 4 0'\n'set strsiz 0.10 0.112'\n'draw string 5.50 7.98 GFS 0.25 deg | Valid: 'vt' | Domain: 34N-44N, 24E-46E | Inspect Min/Max & Physics'",
+  "error": "",
+  "units": {
+    "APCP_sfc": "mm/6h",
+    "DPT_2m": "deg C",
+    "GUST_sfc": "kt",
+    "HGT_0c": "gpm",
+    "PRATE_sfc": "mm/h",
+    "PRMSL_msl": "hPa",
+    "PWAT_clm": "mm",
+    "RH_2m": "%",
+    "SNOD_sfc": "cm",
+    "TCDC_eatm": "%",
+    "TMP_2m": "deg C",
+    "UGRD_10m": "kt",
+    "VGRD_10m": "kt"
+  },
+  "grib_meta": {
+    "APCP_sfc": {
+      "step_range": "18-24",
+      "span_hours": 6,
+      "step_type": "accum"
+    },
+    "DPT_2m": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "GUST_sfc": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_0c": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRATE_sfc": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRMSL_msl": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PWAT_clm": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_2m": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "SNOD_sfc": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TCDC_eatm": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_2m": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "UGRD_10m": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "VGRD_10m": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_85619c137863.png"
+}
