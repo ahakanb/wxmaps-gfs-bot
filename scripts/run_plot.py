@@ -55,25 +55,43 @@ SHORT_LEVEL_REGEX = "|".join(
     sorted(LEVEL_SHORT_TO_SOURCE.keys(), key=len, reverse=True)
 )
 
-FORBIDDEN_PATTERNS = [
-    r"^\s*['\"]?\s*!",
+# Always-forbidden patterns anywhere on a non-comment line
+STRICT_FORBIDDEN_PATTERNS = [
+    r"^\s*['\"]?\s*!(?!=)",
+    r";\s*!",
+    r"`",
     r"\bwrite\s*\(",
     r"\bread\s*\(",
-    r"\bopen\b",
     r"\bsdfopen\b",
     r"\bxdfopen\b",
     r"\bfwrite\b",
     r"\bgxprint\b",
     r"\bprintim\b",
     r"\benable\s+print\b",
-    r"\bquit\b",
-    r"\breturn\b",
-    r"\breinit\b",
-    r"`",
-    r";\s*!",
+    r"^\s*['\"]?\s*run\s+(?!cbarn\.gs\b)",
+]
+
+# Command-level forbidden patterns (skipped for draw string / draw title text)
+COMMAND_FORBIDDEN_PATTERNS = [
+    r"(?:^|;)\s*['\"]?\s*(?:open|reinit|quit|return|close)\b",
 ]
 
 ACCUM_PRECIP_VARS = {"APCP", "ACPCP", "NCPCP"}
+NO_F000_VARS = ACCUM_PRECIP_VARS | {
+    "PRATE",
+    "TMAX",
+    "TMIN",
+    "TCDC",
+    "LCDC",
+    "MCDC",
+    "HCDC",
+    "DSWRF",
+    "DLWRF",
+    "USWRF",
+    "ULWRF",
+    "SHTFL",
+    "LHTFL",
+}
 
 VAR_BASE_UNITS = {
     "TMP": "K",
@@ -283,7 +301,7 @@ while (i <= cnum)
   if (i < cnum)
     odd = 1 - odd
     show_lbl = 1
-    if (stride = 2 & odd = 0 & i != cnum - 1)
+    if (stride = 2 & odd = 0)
       show_lbl = 0
     endif
     if (show_lbl = 1)
@@ -365,16 +383,39 @@ def sanitize_user_script(script: str) -> str:
     if len(script) > 120000:
         raise ValueError("Custom script is too long (max 120000 chars).")
     for idx, line in enumerate(script.splitlines(), start=1):
-        for pat in FORBIDDEN_PATTERNS:
-            if re.search(pat, line, re.IGNORECASE):
-                raise ValueError(f"Blocked unsafe command on line {idx}: {line.strip()}")
+        stripped = line.strip()
+        if not stripped or stripped.startswith("*"):
+            continue
+        for pat in STRICT_FORBIDDEN_PATTERNS:
+            if re.search(pat, stripped, re.IGNORECASE):
+                raise ValueError(f"Blocked unsafe command on line {idx}: {stripped}")
+        if not re.match(r"^['\"]?\s*draw\s+(?:string|title)\b", stripped, re.IGNORECASE):
+            for pat in COMMAND_FORBIDDEN_PATTERNS:
+                if re.search(pat, stripped, re.IGNORECASE):
+                    raise ValueError(f"Blocked unsafe command on line {idx}: {stripped}")
     return script
 
 
 def extract_vars_from_script(script: str):
+    defined_vars = set()
+    active_lines = []
+    for line in script.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("*"):
+            continue
+        m_def = re.search(r"\bdef(?:ine)?\s+([A-Za-z0-9_]+)\s*=", stripped, re.IGNORECASE)
+        if m_def:
+            defined_vars.add(m_def.group(1))
+            active_lines.append(stripped.split("=", 1)[1])
+        else:
+            active_lines.append(stripped)
+
+    clean_script = "\n".join(active_lines)
     found = set()
     pattern = rf"\b([A-Z][A-Z0-9]{{1,8}})_([0-9]+mb|{SHORT_LEVEL_REGEX})\b"
-    for match in re.finditer(pattern, script):
+    for match in re.finditer(pattern, clean_script):
+        if match.group(0) in defined_vars:
+            continue
         var_name = match.group(1)
         if var_name.startswith("V") and len(var_name) > 1 and var_name[1].isdigit():
             var_name = var_name[1:]
@@ -389,8 +430,11 @@ def extract_vars_from_script(script: str):
 
 def extract_domain_from_script(script: str, default_domain: dict) -> dict:
     d = dict(default_domain)
-    m_lat = re.search(r"['\"]?\s*set\s+lat\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)", script, re.IGNORECASE)
-    m_lon = re.search(r"['\"]?\s*set\s+lon\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)", script, re.IGNORECASE)
+    active = "\n".join(
+        ln for ln in script.splitlines() if ln.strip() and not ln.strip().startswith("*")
+    )
+    m_lat = re.search(r"['\"]?\s*set\s+lat\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)", active, re.IGNORECASE)
+    m_lon = re.search(r"['\"]?\s*set\s+lon\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)", active, re.IGNORECASE)
     if m_lat:
         a, b = float(m_lat.group(1)), float(m_lat.group(2))
         if a < b:
@@ -424,8 +468,11 @@ def parse_compare_directive(script: str):
 def extract_compare_base_vars(script: str, runs: list):
     run_pat = "|".join(re.escape(r) for r in runs)
     pattern = rf"\b([A-Z][A-Z0-9]{{1,8}})_([0-9]+mb|{SHORT_LEVEL_REGEX})_({run_pat})\b"
+    active = "\n".join(
+        ln for ln in script.splitlines() if ln.strip() and not ln.strip().startswith("*")
+    )
     found = set()
-    for m in re.finditer(pattern, script):
+    for m in re.finditer(pattern, active):
         var_name = m.group(1)
         if var_name.startswith("V") and len(var_name) > 1 and var_name[1].isdigit():
             var_name = var_name[1:]
@@ -485,7 +532,7 @@ def _fetch_cpc_subset(fname: str, var_name: str, lat_lo: float, lat_hi: float, l
             sub_lats = lats[i0:i1]
             vobj = _clean_var(ds, var_name)
 
-            if lon_lo < 0 and lon_hi > 0:
+            if lon_lo < 0 and lon_hi >= 0:
                 w_idx = np.where(lons_raw >= (lon_lo % 360.0))[0]
                 e_idx = np.where(lons_raw <= (lon_hi % 360.0))[0]
                 parts, lon_parts = [], []
@@ -495,14 +542,20 @@ def _fetch_cpc_subset(fname: str, var_name: str, lat_lo: float, lat_hi: float, l
                 if len(e_idx):
                     parts.append(_to_celsius(vobj[:, i0:i1, int(e_idx[0]):int(e_idx[-1]) + 1], vobj))
                     lon_parts.append(lons_raw[int(e_idx[0]):int(e_idx[-1]) + 1])
+                if not parts:
+                    raise RuntimeError("No longitude grid points in requested domain.")
                 arr = np.concatenate(parts, axis=2)
                 sub_lons = np.concatenate(lon_parts)
             else:
                 if lon_lo < 0:
                     j_idx = np.where((lons_raw >= (lon_lo % 360.0)) & (lons_raw <= (lon_hi % 360.0)))[0]
+                    if len(j_idx) == 0:
+                        raise RuntimeError("No longitude grid points in requested domain.")
                     sub_lons = lons_raw[int(j_idx[0]):int(j_idx[-1]) + 1] - 360.0
                 else:
                     j_idx = np.where((lons_raw >= lon_lo) & (lons_raw <= lon_hi))[0]
+                    if len(j_idx) == 0:
+                        raise RuntimeError("No longitude grid points in requested domain.")
                     sub_lons = lons_raw[int(j_idx[0]):int(j_idx[-1]) + 1]
                 arr = _to_celsius(vobj[:, i0:i1, int(j_idx[0]):int(j_idx[-1]) + 1], vobj)
 
@@ -714,9 +767,9 @@ def build_data_url(date_ymd: str, run_hh: str, fhour: int, var: str, level: str,
 
 def download_field(args):
     date_ymd, run_hh, fhour, var, level, domain, work_dir = args
-    if (var.upper() in ACCUM_PRECIP_VARS or var.upper() == "PRATE") and fhour == 0:
+    if var.upper() in NO_F000_VARS and fhour == 0:
         raise RuntimeError(
-            f"GFS precipitation field ({var}) is not available at analysis hour +000h on NOAA NOMADS. "
+            f"GFS field ({var}) is not available at analysis hour +000h on NOAA NOMADS. "
             f"Please select forecast hour >= +001h (e.g. +003h or +006h)."
         )
 
@@ -833,11 +886,6 @@ def _parse_grib_message(gid, req_lon_min: float):
 
 
 def read_grid_file_with_meta(data_path: Path, req_lon_min: float, var_code: str = "", accum_mode: str = "bucket"):
-    """
-    Reads all GRIB2 messages in data_path and selects the meteorologically correct record.
-    For GFS accumulated precipitation (APCP/ACPCP/NCPCP), NOMADS often includes both
-    the 3h/6h interval bucket (e.g. 18-24) and the run-total accumulation (0-24).
-    """
     messages = []
     with open(data_path, "rb") as f:
         while True:
@@ -876,7 +924,6 @@ def read_grid_file(data_path: Path, req_lon_min: float):
 
 
 def get_standard_transform(var: str, gname: str, field_meta: dict | None = None):
-    """Returns (grads_expr, display_unit, numpy_convert_fn) in operational meteorology units."""
     v = var.upper()
     fm = field_meta or {}
 
@@ -905,35 +952,50 @@ def get_standard_transform(var: str, gname: str, field_meta: dict | None = None)
 
 def infer_display_unit(var: str, gname: str, script_text: str, raw_unit: str = "", field_meta: dict | None = None) -> str:
     v = var.upper()
-    s = script_text or ""
+    s = "\n".join(
+        ln for ln in (script_text or "").splitlines() if ln.strip() and not ln.strip().startswith("*")
+    )
     fm = field_meta or {}
+    esc = re.escape(gname)
 
     if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP"):
-        return "deg C" if "273.15" in s else "K"
+        if re.search(rf"{esc}[^\n]*?-\s*273\.15\b", s) or re.search(r"-\s*273\.15\b", s):
+            return "deg C"
+        return "K"
     if v in ("PRMSL", "MSLET", "PRES"):
-        if re.search(rf"{re.escape(gname)}[^\n]*?/\s*100(?:\.0)?\b", s):
+        if re.search(rf"{esc}[^\n]*?/\s*100(?:\.0)?\b", s):
             return "hPa"
         return "Pa"
     if v == "HGT":
-        if re.search(r"HGT_[^\n]*?/\s*10(?:\.0)?\b", s):
+        if re.search(rf"{esc}\s*/\s*10(?:\.0)?\b", s):
             return "dam"
         return "gpm"
     if v in ("UGRD", "VGRD", "GUST", "WIND", "WSPD"):
-        if "1.94" in s:
+        if re.search(rf"(?:{esc}[^\n]*?\*\s*1\.94|1\.94\d*\s*\*\s*{esc}|mag\([^\n]*?{esc}[^\n]*?\)\s*\*\s*1\.94)", s):
             return "kt"
-        if "3.6" in s:
+        if re.search(rf"(?:{esc}[^\n]*?\*\s*3\.6\b|3\.6\s*\*\s*{esc}|mag\([^\n]*?{esc}[^\n]*?\)\s*\*\s*3\.6\b)", s):
             return "km/h"
         return "m/s"
-    if v == "SPFH" and "1000" in s:
-        return "g/kg"
-    if v == "PRATE" and "3600" in s:
-        return "mm/h"
-    if v == "ABSV" and ("1e5" in s.lower() or "100000" in s):
-        return "1e-5/s"
-    if v == "VIS" and re.search(rf"{re.escape(gname)}[^\n]*?/\s*1000(?:\.0)?\b", s):
-        return "km"
-    if v == "SNOD" and re.search(rf"{re.escape(gname)}[^\n]*?\*\s*100(?:\.0)?\b", s):
-        return "cm"
+    if v == "SPFH":
+        if re.search(rf"(?:{esc}[^\n]*?\*\s*1000(?:\.0)?\b|1000(?:\.0)?\s*\*\s*{esc})", s):
+            return "g/kg"
+        return "kg/kg"
+    if v == "PRATE":
+        if re.search(rf"(?:{esc}[^\n]*?\*\s*3600(?:\.0)?\b|3600(?:\.0)?\s*\*\s*{esc})", s):
+            return "mm/h"
+        return "mm/s"
+    if v == "ABSV":
+        if re.search(rf"(?:{esc}[^\n]*?\*\s*(?:1e5|100000(?:\.0)?)\b|(?:1e5|100000(?:\.0)?)\s*\*\s*{esc})", s, re.IGNORECASE):
+            return "1e-5/s"
+        return "1/s"
+    if v == "VIS":
+        if re.search(rf"{esc}[^\n]*?/\s*1000(?:\.0)?\b", s):
+            return "km"
+        return "m"
+    if v == "SNOD":
+        if re.search(rf"(?:{esc}[^\n]*?\*\s*100(?:\.0)?\b|100(?:\.0)?\s*\*\s*{esc})", s):
+            return "cm"
+        return "m"
     if v in ACCUM_PRECIP_VARS:
         span = fm.get("span_hours")
         return f"mm/{span}h" if span else "mm"
@@ -943,7 +1005,6 @@ def infer_display_unit(var: str, gname: str, script_text: str, raw_unit: str = "
 
 
 def convert_point_value(var: str, unit: str, val: float) -> float:
-    """Ensures point-probe values match the exact unit rendered on the map."""
     v = var.upper()
     if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP") and unit == "deg C":
         return val - 273.15
@@ -1191,11 +1252,6 @@ def compute_smart_palette(
     requested_palette: str,
     valid_vals: np.ndarray,
 ) -> tuple[str, list[float], str]:
-    """
-    Data-driven meteorological shading engine.
-    Always guarantees physically accurate, non-saturated, high-contrast levels & RGBs
-    matched to BOTH the meteorological variable AND the actual GFS domain values.
-    """
     v = (var or "").upper()
     req = (requested_palette or "auto").strip().lower()
     pmb = _pressure_mb_from_level(level_short)
@@ -1208,7 +1264,6 @@ def compute_smart_palette(
     else:
         p01 = p02 = p50 = p98 = p99 = p995 = abs_p985 = 0.0
 
-    # --- 1. VERTICAL VELOCITY (OMEGA, Pa/s): Symmetric, adaptive 5-tier scale around 0 ---
     if v == "VVEL":
         if not has_data or abs_p985 <= 0.18:
             clevs = [-0.20, -0.12, -0.07, -0.04, -0.015, 0.015, 0.04, 0.07, 0.12, 0.20]
@@ -1223,7 +1278,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, "<0 Ascent | >0 Subsidence"
 
-    # --- 2. GEOPOTENTIAL HEIGHT (HGT, gpm): Data-driven synoptic levels + ECMWF spectral ---
     if v == "HGT":
         if has_data and (p99 - p01) > 1.0:
             span = max(60.0, p99 - p01)
@@ -1243,7 +1297,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["hgt"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 3. TEMPERATURE (TMP, TMAX, TMIN, APTMP, TSOIL in deg C) ---
     if v in ("TMP", "TMAX", "TMIN", "APTMP", "TSOIL"):
         is_surface_or_low = (pmb is None) or (pmb >= 700)
         if has_data and (p99 - p01) > 0.5:
@@ -1279,7 +1332,6 @@ def compute_smart_palette(
             colors = _interp_rgb_ramp(COLOR_RAMPS["thermal"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 4. DEWPOINT (DPT, deg C) ---
     if v == "DPT":
         if has_data and (p99 - p01) > 0.5:
             span = max(8.0, p99 - p01)
@@ -1297,7 +1349,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["dpt"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 5. PRECIPITATION (APCP/ACPCP/NCPCP mm & PRATE mm/h) ---
     if v in ACCUM_PRECIP_VARS:
         if has_data and p995 < 8.0:
             clevs = [0.1, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20, 30]
@@ -1316,7 +1367,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["precip"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 6. MSLP / SURFACE PRESSURE (hPa) ---
     if v in ("PRMSL", "MSLET"):
         if has_data and (p99 - p01) > 1.0:
             span = max(16.0, p99 - p01)
@@ -1334,7 +1384,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["mslp"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 7. WIND SPEED & GUSTS (m/s) ---
     if v in ("WIND", "WSPD", "GUST"):
         if (pmb is not None and pmb <= 400) or (has_data and p99 >= 35.0):
             clevs = [15, 20, 25, 30, 40, 50, 60, 70, 80, 95]
@@ -1345,7 +1394,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["wind"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 8. WIND COMPONENTS (UGRD / VGRD, m/s): Symmetric diverging ---
     if v in ("UGRD", "VGRD"):
         if has_data and abs_p985 <= 12.0:
             clevs = [-16, -12, -8, -4, -1.5, 1.5, 4, 8, 12, 16]
@@ -1356,7 +1404,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 9. SNOW DEPTH (cm) & SWE (mm) ---
     if v == "SNOD":
         if has_data and p995 <= 30.0:
             clevs = [0.5, 1, 2, 5, 10, 15, 25, 40, 60, 100]
@@ -1370,7 +1417,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["snow"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 10. HUMIDITY, CLOUD, PWAT, SPFH ---
     if v == "RH":
         clevs = [20, 30, 40, 50, 60, 70, 80, 90]
         colors = _interp_rgb_ramp(COLOR_RAMPS["rh"], len(clevs) + 1)
@@ -1394,7 +1440,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["pwat"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 11. CONVECTIVE & SEVERE ---
     if v == "CAPE":
         if has_data and p995 <= 600.0:
             clevs = [25, 75, 150, 250, 400, 600, 900, 1200]
@@ -1438,7 +1483,6 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["rad"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 12. UNIVERSAL DATA-DRIVEN FALLBACK ---
     if has_data and (p99 - p01) > 1e-6:
         if p01 < 0 < p99 and min(abs(p01), abs(p99)) > 0.15 * max(abs(p01), abs(p99)):
             lim = abs_p985 if abs_p985 > 0 else max(abs(p01), abs(p99))
@@ -1498,7 +1542,6 @@ def _compute_smart_cint(var: str, level_short: str, valid_vals: np.ndarray, is_d
 
 
 def _sanitize_ascii_title(text: str) -> str:
-    """Converts common Unicode/mojibake punctuation to clean ASCII for GrADS & WordPress."""
     if not text:
         return ""
     replacements = [
@@ -1517,27 +1560,18 @@ def _sanitize_ascii_title(text: str) -> str:
 
 
 def _is_stale_or_auto_title(title: str, p_var: str = "", p_short: str = "") -> bool:
-    """
-    Detects auto-generated, stale 'Open in Editor', or mismatched preset titles
-    so a map NEVER displays the wrong variable or date (e.g. 'Surface Temperature' on 150 hPa TMP or 700 hPa VVEL).
-    """
     if not title or not title.strip():
         return True
     t = _sanitize_ascii_title(title)
     tl = t.lower()
 
-    # Old placeholder format: "wxmaps.net 20261220 12Z +024h"
     if re.fullmatch(r"wxmaps\.net\s+\d{8}\s+\d{2}z\s*\+\d{1,3}h", tl):
         return True
-
-    # Auto-generated gallery/preset titles containing a GFS run stamp:
-    # e.g. "Surface Temperature - GFS 20261222 12Z +144h" or "GFS 0.25 | ..."
     if re.search(r"\bgfs\b.*\b\d{8}\s+\d{2}z\s*\+\d{1,3}h\b", tl):
         return True
     if tl.startswith("gfs 0.25 |") or tl.startswith("wxmaps.net"):
         return True
 
-    # Known preset titles left over after user changed variable/level in Builder
     pv = (p_var or "").upper()
     ps = (p_short or "").lower()
     if pv:
@@ -1609,14 +1643,21 @@ def build_units_bar_gs(units_map: dict, date_ymd: str, run_hh: str, fhour: int) 
         f"Init: {init_dt.strftime('%Y-%m-%d %HZ')} | "
         f"Valid: {valid_dt.strftime('%a %Y-%m-%d %HZ')} (+{fhour:03d}h)"
     )
-    text = f"NOAA GFS 0.25 | {unit_str} | {time_str}".replace("'", "")
+
+    prefix = "NOAA GFS 0.25 | "
+    suffix = f" | {time_str}"
+    max_total = 122
+    max_unit = max(12, max_total - len(prefix) - len(suffix))
+    if len(unit_str) > max_unit:
+        unit_str = unit_str[: max_unit - 3].rstrip(", ") + "..."
+
+    text = f"{prefix}{unit_str}{suffix}".replace("'", "")
 
     if len(text) <= 86:
         sx, sy = "0.086", "0.096"
     elif len(text) <= 106:
         sx, sy = "0.072", "0.082"
     else:
-        text = text[:114] + "..."
         sx, sy = "0.064", "0.074"
 
     return [
@@ -1656,6 +1697,8 @@ def build_compare_runs_dataset(cmp_cfg: dict, base_date_ymd: str, body_gs: str, 
 
     def fetch_one(task):
         run_hh, fhr, var, slvl, nlev = task
+        if var.upper() in NO_F000_VARS and fhr == 0:
+            return {"ok": False, "bytes": 0}
         run_dt = datetime.strptime(f"{target_ymd}{run_hh}", "%Y%m%d%H").replace(tzinfo=timezone.utc)
         valid_dt = run_dt + timedelta(hours=fhr)
         url = build_data_url(target_ymd, run_hh, fhr, var, nlev, domain)
@@ -1868,7 +1911,6 @@ def generate_default_body(
     mode = (overlay.get("mode") or "none").lower()
     overlay_label = ""
 
-    # Auto-add classic meteorological reference contours when user didn't pick another overlay
     if mode == "none":
         if p_var == "HGT" and len(clevs) >= 2:
             step = clevs[1] - clevs[0]
@@ -1996,7 +2038,6 @@ def generate_default_body(
             f"'d skip({u_b}*1.94384,{skip_n},{skip_n});skip({v_b}*1.94384,{skip_n},{skip_n})'",
         ])
 
-    # Crisp publication-grade 2-line header (ignores stale generic frontend titles)
     init_dt = datetime.strptime(f"{date_ymd}{run_hh}", "%Y%m%d%H").replace(tzinfo=timezone.utc)
     valid_dt = init_dt + timedelta(hours=fhour)
     var_pretty = VAR_DISPLAY_NAMES.get(p_var, p_var)
@@ -2036,10 +2077,10 @@ def generate_default_body(
 
 
 def main():
-    job_id = re.sub(r"[^A-Za-z0-9_-]", "", os.environ.get("JOB_ID", "wxm_test"))[:32]
+    job_id = re.sub(r"[^A-Za-z0-9_-]", "", os.environ.get("JOB_ID", "wxm_test"))[:32] or "wxm_test"
     payload = json.loads(os.environ.get("PAYLOAD_JSON", "{}"))
 
-    work_dir = Path("/tmp/wxm_work")
+    work_dir = Path(f"/tmp/wxm_work_{job_id}")
     out_dir = Path("/tmp/out")
     if work_dir.exists():
         shutil.rmtree(work_dir)
@@ -2111,205 +2152,4 @@ def main():
                 f"t_count = {c_bench['t_count']}\n"
                 f"anom_start = '{c_bench['anom_start']}'\n"
                 f"anom_end = '{c_bench['anom_end']}'\n"
-                f"anom_mean = '{c_bench['anom_mean']}'\n"
-                f"a_lo = {c_bench['a_lo']}\n"
-                f"a_hi = {c_bench['a_hi']}\n"
-                f"tm_lo = {c_bench['tm_lo']}\n"
-                f"tm_hi = {c_bench['tm_hi']}\n"
-                f"dl_sec = {c_bench['dl_sec']}\n"
-                f"dl_mb = {c_bench['dl_mb']}\n\n"
-            )
-        elif cmp_cfg:
-            _, cmp_bench = build_compare_runs_dataset(cmp_cfg, date_ymd, body_gs, domain, work_dir)
-            meta["benchmark"] = cmp_bench
-            cmp_header = (
-                f"t_count = {cmp_bench['t_count']}\n"
-                f"dl_sec = {cmp_bench['dl_sec']}\n"
-                f"dl_mb = {cmp_bench['dl_mb']}\n"
-                f"dl_files = {cmp_bench['dl_files']}\n"
-                f"cmp_date = '{cmp_bench['cmp_date']}'\n\n"
-            )
-        else:
-            needed = set()
-            if not custom_body:
-                primary = payload.get("primary", {})
-                p_var = (primary.get("var") or "VVEL").upper()
-                p_lvl = source_level_from_any(primary.get("level", "700_mb"))
-                if p_var in ("WIND", "WSPD"):
-                    needed.add(("UGRD", p_lvl))
-                    needed.add(("VGRD", p_lvl))
-                else:
-                    needed.add((p_var, p_lvl))
-
-                overlay = payload.get("overlay", {})
-                ov_mode = (overlay.get("mode") or "none").lower()
-                if ov_mode == "contour" and overlay.get("var"):
-                    needed.add((overlay["var"].upper(), source_level_from_any(overlay.get("level", "500_mb"))))
-                elif ov_mode == "diff" and overlay.get("var_a") and overlay.get("var_b"):
-                    needed.add((overlay["var_a"].upper(), source_level_from_any(overlay["level_a"])))
-                    needed.add((overlay["var_b"].upper(), source_level_from_any(overlay["level_b"])))
-                elif ov_mode == "barbs":
-                    b_lvl = source_level_from_any(overlay.get("level") or p_lvl)
-                    needed.add(("UGRD", b_lvl))
-                    needed.add(("VGRD", b_lvl))
-            else:
-                needed.update(extract_vars_from_script(body_gs))
-
-            if not needed:
-                raise ValueError("No dataset variables specified.")
-
-            tasks = [(date_ymd, run_hh, fhour, v, l, domain, work_dir) for (v, l) in sorted(needed)]
-            with ThreadPoolExecutor(max_workers=4) as ex:
-                downloaded = list(ex.map(download_field, tasks))
-
-            for gname, gpath in downloaded:
-                var_code = gname.split("_", 1)[0]
-                la, lo, arr, fmeta = read_grid_file_with_meta(
-                    gpath, domain["lon_min"], var_code=var_code, accum_mode=accum_mode
-                )
-                if lats is None:
-                    lats, lons = la, lo
-                grids[gname] = arr
-                fields_meta[gname] = fmeta
-
-            if not custom_body:
-                body_gs, stats = generate_default_body(
-                    payload,
-                    date_ymd,
-                    run_hh,
-                    fhour,
-                    grids=grids,
-                    lats=lats,
-                    lons=lons,
-                    domain=domain,
-                    fields_meta=fields_meta,
-                )
-                if stats:
-                    meta["stats"] = stats
-                p_var_u = (payload.get("primary", {}).get("var") or "VVEL").upper()
-                p_lvl_s = short_level_from_source(source_level_from_any(payload.get("primary", {}).get("level", "700_mb")))
-                if _is_stale_or_auto_title(raw_title, p_var_u, p_lvl_s):
-                    meta["title"] = f"{human_level_label(p_lvl_s)} {VAR_DISPLAY_NAMES.get(p_var_u, p_var_u)} - GFS {date_ymd} {run_hh}Z +{fhour:03d}h"
-
-            for gname in grids:
-                var_code = gname.split("_", 1)[0]
-                fmeta = fields_meta.get(gname, {})
-                units_map[gname] = infer_display_unit(
-                    var_code, gname, body_gs, fmeta.get("raw_unit", ""), field_meta=fmeta
-                )
-
-            write_netcdf(work_dir / "data.nc", grids, lats, lons, date_ymd, run_hh, fhour)
-
-        meta["script_body"] = body_gs
-        if units_map:
-            meta["units"] = units_map
-        if fields_meta:
-            meta["grib_meta"] = {
-                k: {
-                    "step_range": v.get("step_range", ""),
-                    "span_hours": v.get("span_hours"),
-                    "step_type": v.get("step_type", ""),
-                }
-                for k, v in fields_meta.items()
-            }
-
-        (work_dir / "cbarn.gs").write_text(CBARN_GS, encoding="utf-8")
-
-        # Refined publication cartography: crisp dark charcoal coasts, subtle gray borders & dotted grid
-        header = "\n".join([
-            "'reinit'",
-            "'set display color white'",
-            "'c'",
-            "'sdfopen data.nc'",
-            f"'set lat {domain['lat_min']} {domain['lat_max']}'",
-            f"'set lon {domain['lon_min']} {domain['lon_max']}'",
-            "'set rgb 90  22  28  38'",
-            "'set rgb 91  72  84  98'",
-            "'set rgb 92 178 188 200'",
-            "'set mpdset hires'",
-            "'set poli on'",
-            "'set mpdraw on'",
-            "'set map 90 1 5'",
-            "'set mpt 0 90 1 5'",
-            "'set mpt 1 91 1 3'",
-            "'set mpt 2 off'",
-            "'set grads off'",
-            "'set grid on 5 92'",
-        ])
-
-        has_custom_bar = bool(cmp_cfg or clim_cfg or ("draw recf 0.15 0.04" in body_gs))
-        units_bar_lines = [] if has_custom_bar else build_units_bar_gs(units_map, date_ymd, run_hh, fhour)
-
-        footer = "\n".join([
-            "'set vpage off'",
-            "'set font 0'",
-            "'set rgb 97 255 255 255'",
-            "'set rgb 98 15 42 71'",
-            *units_bar_lines,
-            "'set line 97'",
-            "'draw recf 9.25 0.04 10.95 0.34'",
-            "'set line 98 1 3'",
-            "'draw rec 9.25 0.04 10.95 0.34'",
-            "'set string 98 c 6 0'",
-            "'set strsiz 0.14 0.16'",
-            "'draw string 10.10 0.19 wxmaps.net'",
-            "'gxprint plot.png x1600 y1120 white'",
-            "'quit'",
-        ])
-        (work_dir / "plot.gs").write_text(f"{header}\n\n{cmp_header}{body_gs}\n\n{footer}\n", encoding="utf-8")
-
-        safe_env = {
-            "PATH": "/usr/local/bin:/usr/bin:/bin",
-            "HOME": str(work_dir),
-            "GADDIR": "/usr/share/grads",
-            "GASCRP": str(work_dir),
-        }
-        proc = subprocess.run(
-            ["grads", "-blc", "run plot.gs"],
-            cwd=work_dir,
-            env=safe_env,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        meta["grads_log"] = (proc.stdout + "\n" + proc.stderr).strip()[-3000:]
-
-        png_src = work_dir / "plot.png"
-        if not png_src.exists() or png_src.stat().st_size < 1000:
-            raise RuntimeError(f"Plot could not be generated. GrADS log: {meta['grads_log'][-500:]}")
-
-        shutil.copy2(png_src, out_dir / f"{job_id}.png")
-
-        pt = payload.get("point")
-        if pt and pt.get("lat") is not None and pt.get("lon") is not None and grids and lats is not None:
-            plat, plon = float(pt["lat"]), float(pt["lon"])
-            ilat = int(np.argmin(np.abs(lats - plat)))
-            ilon = int(np.argmin(np.abs(lons - plon)))
-            values = {}
-            point_units = {}
-            for k, v in grids.items():
-                raw_val = float(v[ilat, ilon])
-                if np.isfinite(raw_val) and abs(raw_val + 9999.0) > 1.0:
-                    var_code = k.split("_", 1)[0]
-                    disp_u = units_map.get(k, "")
-                    conv_val = convert_point_value(var_code, disp_u, raw_val)
-                    values[k] = round(conv_val, 3)
-                    point_units[k] = disp_u
-            meta["point"] = {
-                "requested": {"lat": plat, "lon": plon},
-                "grid": {"lat": round(float(lats[ilat]), 2), "lon": round(float(lons[ilon]), 2)},
-                "values": values,
-                "units": point_units,
-            }
-
-        meta["status"] = "ok"
-        meta["image"] = f"output/{job_id}.png"
-    except Exception as exc:
-        meta["error"] = str(exc)
-
-    (out_dir / f"{job_id}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    print(f"Finished {job_id} with status={meta['status']}")
-
-
-if __name__ == "__main__":
-    main()
+                f"anom_mean = '{c_bench['anom_mean']}'
