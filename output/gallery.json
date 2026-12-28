@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_71f8c52dc613",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261227 18Z +246h",
+    "date": "20261227",
+    "run": "18",
+    "hour": 246,
+    "image": "output/wxm_71f8c52dc613.png",
+    "json": "output/wxm_71f8c52dc613.json",
+    "custom_script": true,
+    "created_at": "2026-12-28T12:16:50Z"
+  },
+  {
     "id": "wxm_0067e122651c",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/syn_f6480b563034.json",
     "custom_script": false,
     "created_at": "2026-12-27T08:06:36Z"
-  },
-  {
-    "id": "wxm_f9672b962204",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "Column Precipitable Water - GFS 20261227 00Z +036h",
-    "date": "20261227",
-    "run": "00",
-    "hour": 36,
-    "image": "output/wxm_f9672b962204.png",
-    "json": "output/wxm_f9672b962204.json",
-    "custom_script": false,
-    "created_at": "2026-12-27T08:04:38Z"
   }
 ]
