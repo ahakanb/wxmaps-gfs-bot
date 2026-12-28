@@ -1,0 +1,23 @@
+{
+  "id": "wxm_b0255b8a063a",
+  "status": "error",
+  "title": "wxmaps.net 20261228 12Z +024h",
+  "date": "20261228",
+  "run": "12",
+  "hour": 24,
+  "valid_time": "2026-12-29T12:00:00Z",
+  "domain": {
+    "lat_min": 33.0,
+    "lat_max": 49.0,
+    "lon_min": 100.0,
+    "lon_max": -160.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-28T20:21:51Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "",
+  "script_body": "",
+  "error": "Requested field is not available in NOAA NOMADS GFS run: APCP at sfc (20261228 12Z +024h)."
+}
