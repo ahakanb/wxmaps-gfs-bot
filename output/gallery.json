@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_a2d826e9b5a6",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261228 12Z +288h",
+    "date": "20261228",
+    "run": "12",
+    "hour": 288,
+    "image": "output/wxm_a2d826e9b5a6.png",
+    "json": "output/wxm_a2d826e9b5a6.json",
+    "custom_script": true,
+    "created_at": "2026-12-28T19:42:53Z"
+  },
+  {
     "id": "wxm_17b371a5a81d",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_6535fff201ab.json",
     "custom_script": true,
     "created_at": "2026-12-27T15:51:01Z"
-  },
-  {
-    "id": "wxm_dea4fa935c60",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261227 06Z +378h",
-    "date": "20261227",
-    "run": "06",
-    "hour": 378,
-    "image": "output/wxm_dea4fa935c60.png",
-    "json": "output/wxm_dea4fa935c60.json",
-    "custom_script": true,
-    "created_at": "2026-12-27T15:47:48Z"
   }
 ]
