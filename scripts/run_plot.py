@@ -248,14 +248,19 @@ xwid = (bar_max - bar_min) / cnum
 stride = 1
 fsx = 0.092
 fsy = 0.104
-if (cnum > 12)
-  fsx = 0.080
-  fsy = 0.092
+if (cnum > 11 | xwid < 0.56)
+  fsx = 0.078
+  fsy = 0.090
 endif
-if (cnum > 16)
+if (cnum > 15 | xwid < 0.40)
   stride = 2
-  fsx = 0.084
-  fsy = 0.096
+  fsx = 0.082
+  fsy = 0.094
+endif
+if (xwid < 0.24)
+  stride = 3
+  fsx = 0.078
+  fsy = 0.090
 endif
 
 i = 1
@@ -291,10 +296,15 @@ while (i <= cnum)
   endif
 
   if (i < cnum)
-    odd = 1 - odd
-    show_lbl = 1
-    if (stride = 2 & odd = 0)
-      show_lbl = 0
+    show_lbl = 0
+    if (stride = 1)
+      show_lbl = 1
+    endif
+    if (stride = 2 & (i - 2 * math_int(i / 2)) = 1)
+      show_lbl = 1
+    endif
+    if (stride = 3 & (i - 3 * math_int(i / 3)) = 1)
+      show_lbl = 1
     endif
     if (show_lbl = 1)
       'set string 90 tc 3 0'
@@ -931,6 +941,8 @@ def get_standard_transform(var: str, gname: str, field_meta: dict | None = None)
         return f"{gname} * 1000.0", "g/kg", lambda x: x * 1000.0
     if v == "ABSV":
         return f"{gname} * 100000.0", "1e-5/s", lambda x: x * 1e5
+    if v == "O3MR":
+        return f"{gname} * 1000000.0", "mg/kg", lambda x: x * 1e6
     if v == "VIS":
         return f"{gname} / 1000.0", "km", lambda x: x / 1000.0
     if v == "SNOD":
@@ -974,6 +986,8 @@ def infer_display_unit(var: str, gname: str, script_text: str, raw_unit: str = "
         return "mm/h"
     if v == "ABSV" and re.search(rf"{esc}[^\n]*?\*\s*(?:1e5|100000(?:\.0)?)\b", s, re.IGNORECASE):
         return "1e-5/s"
+    if v == "O3MR" and re.search(rf"{esc}[^\n]*?\*\s*(?:1e6|1000000(?:\.0)?)\b", s, re.IGNORECASE):
+        return "mg/kg"
     if v == "VIS" and re.search(rf"{esc}[^\n]*?/\s*1000(?:\.0)?\b", s):
         return "km"
     if v == "SNOD" and re.search(rf"{esc}[^\n]*?\*\s*100(?:\.0)?\b", s):
@@ -1006,6 +1020,8 @@ def convert_point_value(var: str, unit: str, val: float) -> float:
         return val * 3600.0
     if v == "ABSV" and unit == "1e-5/s":
         return val * 1e5
+    if v == "O3MR" and unit == "mg/kg":
+        return val * 1e6
     if v == "VIS" and unit == "km":
         return val / 1000.0
     if v == "SNOD" and unit == "cm":
@@ -1165,27 +1181,85 @@ def _temp_c_to_rgb(temp_c: float) -> tuple[int, int, int]:
 def _fmt_num(x: float) -> str:
     if abs(x) < 1e-12:
         return "0"
-    if abs(x - round(x)) < 1e-6:
+    if abs(x - round(x)) < 1e-6 and abs(x) >= 0.5:
         return str(int(round(x)))
-    return f"{x:.3f}".rstrip("0").rstrip(".")
+    ax = abs(x)
+    if ax >= 100.0:
+        return f"{x:.1f}".rstrip("0").rstrip(".")
+    if ax >= 1.0:
+        return f"{x:.2f}".rstrip("0").rstrip(".")
+    if ax >= 0.01:
+        return f"{x:.3f}".rstrip("0").rstrip(".")
+    return f"{x:.3g}"
 
 
-def _choose_nice_step(span: float, target_bins: int = 12, candidates=None) -> float:
+def _choose_nice_step(span: float, target_bins: int = 11, candidates=None) -> float:
     if span <= 0:
         return 1.0
     raw = span / max(4, target_bins)
     if candidates:
         for c in candidates:
-            if span / c <= target_bins + 3:
+            if span / float(c) <= target_bins + 2:
                 return float(c)
         return float(candidates[-1])
     exp = math.floor(math.log10(raw))
     base = 10.0 ** exp
     for mult in (1.0, 2.0, 2.5, 5.0, 10.0):
         step = mult * base
-        if span / step <= target_bins + 3:
+        if span / step <= target_bins + 2:
             return step
     return 10.0 * base
+
+
+def _build_adaptive_linear_levels(
+    lo_val: float,
+    hi_val: float,
+    target_bins: int = 11,
+    max_levels: int = 14,
+    min_levels: int = 6,
+    candidates=None,
+    clamp_zero: bool = False,
+) -> list[float]:
+    span = max(1e-9, hi_val - lo_val)
+    step = _choose_nice_step(span, target_bins=target_bins, candidates=candidates)
+
+    def _make(st):
+        lo = math.floor(lo_val / st) * st
+        hi = math.ceil(hi_val / st) * st
+        if clamp_zero and lo_val >= 0.0 and lo < 0.0:
+            lo = 0.0
+        n = int(round((hi - lo) / st))
+        return [round(lo + i * st, 8) for i in range(n + 1)]
+
+    clevs = _make(step)
+    guard = 0
+    while len(clevs) > max_levels and guard < 12:
+        guard += 1
+        if candidates:
+            bigger = [float(c) for c in candidates if float(c) > step + 1e-12]
+            step = bigger[0] if bigger else step * 2.0
+        else:
+            step *= 2.0
+        clevs = _make(step)
+
+    guard = 0
+    while len(clevs) < min_levels and guard < 6:
+        guard += 1
+        lo = clevs[0] - step
+        hi = clevs[-1] + step
+        if clamp_zero and lo_val >= 0.0 and lo < 0.0:
+            lo = 0.0
+        n = int(round((hi - lo) / step))
+        clevs = [round(lo + i * step, 8) for i in range(n + 1)]
+
+    return clevs
+
+
+def _build_symmetric_levels(lim: float, target_half: int = 5, candidates=None) -> list[float]:
+    lim = max(1e-6, abs(lim))
+    step = _choose_nice_step(2.0 * lim, target_bins=2 * target_half, candidates=candidates)
+    half_n = max(3, min(6, int(math.ceil(lim / step))))
+    return [round(i * step, 8) for i in range(-half_n, half_n + 1) if i != 0]
 
 
 def _pressure_mb_from_level(level_short: str):
@@ -1193,15 +1267,33 @@ def _pressure_mb_from_level(level_short: str):
     return int(m.group(1)) if m else None
 
 
-def _build_grads_palette_block(levels: list[float], colors: list[tuple[int, int, int]], start_idx: int = 20) -> str:
-    assert len(colors) == len(levels) + 1
+def _build_grads_palette_block(
+    levels: list[float],
+    colors: list[tuple[int, int, int]],
+    start_idx: int = 20,
+) -> str:
+    # Guarantee strictly increasing unique levels and safe color indices (20..39)
+    clean_levels = []
+    for lv in sorted(float(x) for x in levels):
+        if not clean_levels or (lv - clean_levels[-1]) > 1e-12:
+            clean_levels.append(lv)
+    if not clean_levels:
+        clean_levels = [0.0, 1.0]
+    if len(clean_levels) > 16:
+        idx_pick = np.linspace(0, len(clean_levels) - 1, 15).round().astype(int)
+        clean_levels = [clean_levels[i] for i in sorted(set(idx_pick))]
+
+    need_colors = len(clean_levels) + 1
+    if len(colors) != need_colors:
+        colors = _interp_rgb_ramp(colors, need_colors)
+
     lines = []
     ccols = []
     for idx, (r, g, b) in enumerate(colors):
         cnum = start_idx + idx
         lines.append(f"'set rgb {cnum} {r:3d} {g:3d} {b:3d}'")
         ccols.append(str(cnum))
-    clev_str = " ".join(_fmt_num(lv) for lv in levels)
+    clev_str = " ".join(_fmt_num(lv) for lv in clean_levels)
     ccol_str = " ".join(ccols)
     lines.append(f"'set clevs {clev_str}'")
     lines.append(f"'set ccols {ccol_str}'")
@@ -1236,9 +1328,9 @@ def compute_smart_palette(
     valid_vals: np.ndarray,
 ) -> tuple[str, list[float], str]:
     """
-    Data-driven meteorological shading engine.
-    Always guarantees physically accurate, non-saturated, high-contrast levels & RGBs
-    matched to BOTH the meteorological variable AND the actual GFS domain values.
+    Universal data-driven meteorological shading engine for all GFS variables.
+    Guarantees physically meaningful, non-saturated, non-blank, strictly increasing
+    levels & RGB palettes adapted to BOTH the variable physics AND actual domain stats.
     """
     v = (var or "").upper()
     req = (requested_palette or "auto").strip().lower()
@@ -1246,14 +1338,26 @@ def compute_smart_palette(
 
     has_data = valid_vals.size >= 4
     if has_data:
+        vmin = float(np.min(valid_vals))
+        vmax = float(np.max(valid_vals))
         p01, p02, p50, p98, p99 = [float(x) for x in np.percentile(valid_vals, [1, 2, 50, 98, 99])]
         p995 = float(np.percentile(valid_vals, 99.5))
         abs_p985 = float(np.percentile(np.abs(valid_vals), 98.5))
     else:
-        p01 = p02 = p50 = p98 = p99 = p995 = abs_p985 = 0.0
+        vmin = vmax = p01 = p02 = p50 = p98 = p99 = p995 = abs_p985 = 0.0
 
+    # --- 1. BINARY / CATEGORICAL FIELDS (CSNOW, CRAIN, CFRZR, CICEP) ---
+    if v in ("CSNOW", "CRAIN", "CFRZR", "CICEP"):
+        clevs = [0.5]
+        colors = [(242, 246, 250), (52, 112, 236)]
+        note = "0 = No | 1 = Yes" if (not has_data or vmax >= 0.5) else "None in Domain (All 0)"
+        return _build_grads_palette_block(clevs, colors), clevs, note
+
+    # --- 2. VERTICAL VELOCITY (OMEGA, Pa/s): Symmetric 6-tier scale around 0 ---
     if v == "VVEL":
-        if not has_data or abs_p985 <= 0.18:
+        if not has_data or abs_p985 <= 0.06:
+            clevs = [-0.08, -0.05, -0.03, -0.015, -0.005, 0.005, 0.015, 0.03, 0.05, 0.08]
+        elif abs_p985 <= 0.18:
             clevs = [-0.20, -0.12, -0.07, -0.04, -0.015, 0.015, 0.04, 0.07, 0.12, 0.20]
         elif abs_p985 <= 0.42:
             clevs = [-0.45, -0.30, -0.18, -0.10, -0.04, 0.04, 0.10, 0.18, 0.30, 0.45]
@@ -1266,42 +1370,53 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, "<0 Ascent | >0 Subsidence"
 
+    # --- 3. GEOPOTENTIAL HEIGHT (HGT, gpm) & PBL HEIGHT (HPBL, m) ---
     if v == "HGT":
+        is_alt = (level_short or "").lower() in ("sfc", "0c", "trop")
         if has_data and (p99 - p01) > 1.0:
-            span = max(60.0, p99 - p01)
-            step = _choose_nice_step(span, target_bins=12, candidates=[10, 20, 30, 40, 50, 60, 80, 100, 120, 160, 200])
-            lo = math.floor(p01 / step) * step
-            hi = math.ceil(p99 / step) * step
-            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
-            if len(clevs) < 6:
-                clevs = [lo - step + i * step for i in range(8)]
-            if len(clevs) > 15:
-                step *= 2
-                lo = math.floor(p01 / step) * step
-                hi = math.ceil(p99 / step) * step
-                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            clevs = _build_adaptive_linear_levels(
+                p01,
+                p99,
+                target_bins=12,
+                max_levels=14,
+                min_levels=6,
+                candidates=[10, 20, 30, 40, 50, 60, 80, 100, 120, 160, 200, 250, 300, 400, 500, 600, 800, 1000],
+                clamp_zero=is_alt,
+            )
         else:
             clevs = [5040, 5100, 5160, 5220, 5280, 5340, 5400, 5460, 5520, 5580, 5640, 5700, 5760, 5820]
         colors = _interp_rgb_ramp(COLOR_RAMPS["hgt"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
+    if v == "HPBL":
+        if has_data and (p99 - p01) > 20.0:
+            clevs = _build_adaptive_linear_levels(
+                max(0.0, p01),
+                p99,
+                target_bins=11,
+                max_levels=13,
+                min_levels=6,
+                candidates=[50, 100, 150, 200, 250, 300, 400, 500],
+                clamp_zero=True,
+            )
+        else:
+            clevs = [100, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["hgt"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 4. TEMPERATURE (TMP, TMAX, TMIN, APTMP, TSOIL in deg C) & POTENTIAL TEMP (POT in K) ---
     if v in ("TMP", "TMAX", "TMIN", "APTMP", "TSOIL"):
         is_surface_or_low = (pmb is None) or (pmb >= 700)
-        if has_data and (p99 - p01) > 0.5:
-            span = max(8.0, p99 - p01)
-            step = _choose_nice_step(span, target_bins=13, candidates=[1, 2, 3, 4, 5, 6])
-            lo = math.floor(p01 / step) * step
-            hi = math.ceil(p99 / step) * step
-            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
-            while len(clevs) > 15:
-                step = step + 1 if step < 4 else step + 2
-                lo = math.floor(p01 / step) * step
-                hi = math.ceil(p99 / step) * step
-                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
-            while len(clevs) < 6:
-                lo -= step
-                hi += step
-                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+        if has_data and (p99 - p01) > 0.05:
+            clevs = _build_adaptive_linear_levels(
+                p01,
+                p99,
+                target_bins=12,
+                max_levels=14,
+                min_levels=6,
+                candidates=[0.5, 1, 2, 3, 4, 5, 6, 8, 10],
+                clamp_zero=False,
+            )
         else:
             if pmb is not None and pmb <= 350:
                 clevs = [-72, -68, -64, -60, -56, -52, -48, -44, -40, -36, -32]
@@ -1320,178 +1435,362 @@ def compute_smart_palette(
             colors = _interp_rgb_ramp(COLOR_RAMPS["thermal"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    if v == "DPT":
+    if v == "POT":
         if has_data and (p99 - p01) > 0.5:
-            span = max(8.0, p99 - p01)
-            step = _choose_nice_step(span, target_bins=12, candidates=[1, 2, 3, 4, 5])
-            lo = math.floor(p01 / step) * step
-            hi = math.ceil(p99 / step) * step
-            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
-            if len(clevs) > 15:
-                step += 2
-                lo = math.floor(p01 / step) * step
-                hi = math.ceil(p99 / step) * step
-                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            clevs = _build_adaptive_linear_levels(
+                p01,
+                p99,
+                target_bins=12,
+                max_levels=14,
+                min_levels=6,
+                candidates=[1, 2, 3, 4, 5, 8, 10, 15, 20, 25, 50],
+                clamp_zero=False,
+            )
+        else:
+            clevs = [270, 276, 282, 288, 294, 300, 306, 312, 318, 324, 330]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["thermal"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 5. DEWPOINT (DPT, deg C) ---
+    if v == "DPT":
+        if has_data and (p99 - p01) > 0.2:
+            clevs = _build_adaptive_linear_levels(
+                p01,
+                p99,
+                target_bins=12,
+                max_levels=14,
+                min_levels=6,
+                candidates=[0.5, 1, 2, 3, 4, 5, 6, 8, 10],
+                clamp_zero=False,
+            )
         else:
             clevs = [-20, -15, -10, -5, 0, 4, 8, 12, 16, 20, 24]
         colors = _interp_rgb_ramp(COLOR_RAMPS["dpt"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
+    # --- 6. PRECIPITATION (APCP/ACPCP/NCPCP mm & PRATE mm/h) ---
     if v in ACCUM_PRECIP_VARS:
-        if has_data and p995 < 8.0:
-            clevs = [0.1, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20, 30]
-        elif has_data and p995 < 35.0:
+        note = ""
+        if has_data and vmax < 0.1:
+            clevs = [0.05, 0.1, 0.25, 0.5, 1, 2, 4, 7, 10, 15]
+            note = "Dry / Trace Precip"
+        elif has_data and p995 <= 3.0:
+            clevs = [0.05, 0.1, 0.25, 0.5, 0.8, 1.2, 1.8, 2.5, 4, 6]
+        elif has_data and p995 <= 12.0:
+            clevs = [0.1, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 18, 25]
+        elif has_data and p995 <= 45.0:
             clevs = [0.1, 0.5, 1, 2, 4, 7, 10, 15, 25, 40, 60]
+        elif has_data and p995 <= 120.0:
+            clevs = [0.1, 0.5, 1, 2, 5, 10, 15, 25, 40, 60, 85, 120]
         else:
-            clevs = [0.1, 0.5, 1, 2, 5, 10, 15, 25, 40, 60, 80, 100]
+            clevs = [1, 5, 10, 20, 35, 50, 75, 100, 150, 200, 300]
         colors = _interp_rgb_ramp(COLOR_RAMPS["precip"], len(clevs) + 1)
-        return _build_grads_palette_block(clevs, colors), clevs, ""
+        return _build_grads_palette_block(clevs, colors), clevs, note
 
     if v == "PRATE":
-        if has_data and p995 < 4.0:
+        note = ""
+        if has_data and vmax < 0.05:
+            clevs = [0.05, 0.1, 0.25, 0.5, 1, 2, 4, 7, 12, 20]
+            note = "Dry / No Active Precip"
+        elif has_data and p995 <= 1.5:
+            clevs = [0.02, 0.05, 0.1, 0.2, 0.4, 0.7, 1.0, 1.5, 2.5, 4.0]
+        elif has_data and p995 <= 5.0:
             clevs = [0.05, 0.1, 0.25, 0.5, 1, 2, 3.5, 5, 8, 12, 20]
         else:
             clevs = [0.1, 0.3, 0.6, 1, 2, 4, 7, 12, 20, 35, 50]
         colors = _interp_rgb_ramp(COLOR_RAMPS["precip"], len(clevs) + 1)
-        return _build_grads_palette_block(clevs, colors), clevs, ""
+        return _build_grads_palette_block(clevs, colors), clevs, note
 
-    if v in ("PRMSL", "MSLET"):
+    # --- 7. PRESSURE (PRMSL, MSLET, PRES in hPa) ---
+    if v in ("PRMSL", "MSLET", "PRES"):
         if has_data and (p99 - p01) > 1.0:
-            span = max(16.0, p99 - p01)
-            step = 2.0 if span <= 24.0 else (4.0 if span <= 56.0 else 6.0)
-            lo = math.floor(p01 / step) * step
-            hi = math.ceil(p99 / step) * step
-            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
-            if len(clevs) > 15:
-                step = 6.0
-                lo = math.floor(p01 / step) * step
-                hi = math.ceil(p99 / step) * step
-                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            cands = [2, 4, 6, 8, 10] if v in ("PRMSL", "MSLET") else [5, 10, 15, 20, 25, 40, 50, 75, 100]
+            clevs = _build_adaptive_linear_levels(
+                p01,
+                p99,
+                target_bins=12,
+                max_levels=14,
+                min_levels=6,
+                candidates=cands,
+                clamp_zero=True,
+            )
         else:
             clevs = [972, 980, 988, 996, 1000, 1004, 1008, 1012, 1016, 1020, 1024, 1032]
         colors = _interp_rgb_ramp(COLOR_RAMPS["mslp"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
+    # --- 8. WIND SPEED & GUSTS (m/s): Data-driven 5-tier scale ---
     if v in ("WIND", "WSPD", "GUST"):
-        if (pmb is not None and pmb <= 400) or (has_data and p99 >= 35.0):
-            clevs = [15, 20, 25, 30, 40, 50, 60, 70, 80, 95]
-        elif has_data and p99 <= 14.0:
-            clevs = [2, 4, 6, 8, 10, 12, 15, 18, 22, 28]
-        else:
+        if not has_data:
+            if pmb is not None and pmb <= 400:
+                clevs = [15, 20, 25, 30, 40, 50, 60, 70, 80, 95]
+            else:
+                clevs = [4, 7, 10, 14, 18, 22, 26, 32, 38, 45]
+        elif p99 <= 7.0:
+            clevs = [0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12]
+        elif p99 <= 15.0:
+            clevs = [2, 4, 6, 8, 10, 12, 15, 18, 22, 26]
+        elif p99 <= 32.0:
             clevs = [4, 7, 10, 14, 18, 22, 26, 32, 38, 45]
+        elif p99 <= 65.0:
+            clevs = [10, 15, 20, 25, 32, 40, 48, 56, 65, 75]
+        else:
+            clevs = [15, 25, 35, 45, 55, 65, 75, 85, 100, 115]
         colors = _interp_rgb_ramp(COLOR_RAMPS["wind"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
+    # --- 9. WIND COMPONENTS (UGRD / VGRD, m/s): Symmetric diverging ---
     if v in ("UGRD", "VGRD"):
-        if has_data and abs_p985 <= 12.0:
+        if has_data and abs_p985 <= 5.5:
+            clevs = [-6, -4.5, -3, -2, -1, 1, 2, 3, 4.5, 6]
+        elif has_data and abs_p985 <= 14.0:
             clevs = [-16, -12, -8, -4, -1.5, 1.5, 4, 8, 12, 16]
-        elif has_data and abs_p985 <= 30.0:
+        elif has_data and abs_p985 <= 32.0:
             clevs = [-35, -25, -15, -8, -3, 3, 8, 15, 25, 35]
-        else:
+        elif has_data and abs_p985 <= 65.0:
             clevs = [-70, -50, -35, -20, -8, 8, 20, 35, 50, 70]
+        else:
+            clevs = [-100, -75, -55, -35, -15, 15, 35, 55, 75, 100]
         colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
+    # --- 10. SNOW DEPTH (cm) & SWE (mm) ---
     if v == "SNOD":
-        if has_data and p995 <= 30.0:
+        note = ""
+        if has_data and vmax < 0.5:
             clevs = [0.5, 1, 2, 5, 10, 15, 25, 40, 60, 100]
-        else:
+            note = "No Snow Cover"
+        elif has_data and p995 <= 30.0:
+            clevs = [0.5, 1, 2, 5, 10, 15, 25, 40, 60, 100]
+        elif has_data and p995 <= 120.0:
             clevs = [1, 3, 5, 10, 20, 35, 50, 75, 100, 150]
+        else:
+            clevs = [5, 15, 30, 50, 80, 120, 175, 240, 320, 420]
         colors = _interp_rgb_ramp(COLOR_RAMPS["snow"], len(clevs) + 1)
-        return _build_grads_palette_block(clevs, colors), clevs, ""
+        return _build_grads_palette_block(clevs, colors), clevs, note
 
     if v == "WEASD":
-        clevs = [1, 3, 6, 12, 20, 35, 50, 75, 100, 150]
+        note = ""
+        if has_data and vmax < 0.5:
+            clevs = [0.5, 1, 3, 6, 12, 20, 35, 50, 75, 100]
+            note = "No Snowpack SWE"
+        elif has_data and p995 <= 25.0:
+            clevs = [0.2, 0.5, 1, 2, 4, 7, 10, 15, 25, 40]
+        elif has_data and p995 <= 150.0:
+            clevs = [1, 3, 6, 12, 20, 35, 50, 75, 100, 150]
+        else:
+            clevs = [5, 15, 30, 60, 100, 150, 225, 300, 400, 550]
         colors = _interp_rgb_ramp(COLOR_RAMPS["snow"], len(clevs) + 1)
-        return _build_grads_palette_block(clevs, colors), clevs, ""
+        return _build_grads_palette_block(clevs, colors), clevs, note
 
+    # --- 11. HUMIDITY, CLOUD, PWAT, SPFH, OZONE ---
     if v == "RH":
-        clevs = [20, 30, 40, 50, 60, 70, 80, 90]
+        clevs = [10, 20, 30, 40, 50, 60, 70, 80, 90, 95]
         colors = _interp_rgb_ramp(COLOR_RAMPS["rh"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
     if v in ("TCDC", "LCDC", "MCDC", "HCDC"):
+        note = "Clear Sky" if (has_data and vmax < 5.0) else ""
         clevs = [10, 25, 40, 55, 70, 85, 95]
         colors = _interp_rgb_ramp(COLOR_RAMPS["cloud"], len(clevs) + 1)
-        return _build_grads_palette_block(clevs, colors), clevs, ""
+        return _build_grads_palette_block(clevs, colors), clevs, note
 
     if v == "PWAT":
-        clevs = [5, 10, 15, 20, 25, 30, 35, 42, 50, 60]
+        if has_data and p99 <= 24.0:
+            clevs = [2, 4, 6, 9, 12, 15, 18, 22, 26, 32]
+        elif has_data and p99 <= 55.0:
+            clevs = [5, 10, 15, 20, 25, 30, 35, 42, 50, 60]
+        else:
+            clevs = [10, 18, 26, 34, 42, 50, 58, 66, 74, 82]
         colors = _interp_rgb_ramp(COLOR_RAMPS["pwat"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
     if v == "SPFH":
-        if has_data and p99 < 4.0:
+        if has_data and p99 < 0.35 and (p99 - p01) > 1e-5:
+            clevs = _build_adaptive_linear_levels(max(0.0, p01), p99, target_bins=9, max_levels=11, min_levels=5, clamp_zero=True)
+        elif has_data and p99 < 1.8:
+            clevs = [0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 1.4, 2.0]
+        elif has_data and p99 < 5.5:
             clevs = [0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.5, 7.0]
         else:
-            clevs = [1, 2, 4, 6, 8, 10, 13, 16, 20]
+            clevs = [1, 2, 4, 6, 8, 10, 13, 16, 20, 24]
         colors = _interp_rgb_ramp(COLOR_RAMPS["pwat"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    if v == "CAPE":
-        if has_data and p995 <= 600.0:
-            clevs = [25, 75, 150, 250, 400, 600, 900, 1200]
+    if v == "O3MR":
+        if has_data and (p99 - p01) > 1e-4:
+            clevs = _build_adaptive_linear_levels(max(0.0, p01), p99, target_bins=10, max_levels=12, min_levels=5, clamp_zero=True)
         else:
-            clevs = [100, 250, 500, 1000, 1500, 2000, 2500, 3500]
-        colors = _interp_rgb_ramp(COLOR_RAMPS["cape"], len(clevs) + 1)
+            clevs = [0.1, 0.25, 0.5, 1.0, 2.0, 3.5, 5.0, 7.5, 10.0, 13.0]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["hgt"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 12. CONVECTIVE & SEVERE ---
+    if v == "CAPE":
+        note = ""
+        if has_data and vmax < 5.0:
+            clevs = [10, 25, 50, 100, 200, 350, 500, 750]
+            note = "No Convective Instability"
+        elif has_data and p995 <= 180.0:
+            clevs = [5, 15, 30, 50, 75, 110, 160, 240]
+        elif has_data and p995 <= 650.0:
+            clevs = [25, 75, 150, 250, 400, 600, 900, 1200]
+        elif has_data and p995 <= 2200.0:
+            clevs = [100, 250, 500, 800, 1200, 1600, 2100, 2800]
+        else:
+            clevs = [100, 300, 600, 1000, 1500, 2200, 3000, 4000, 5000]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["cape"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, note
 
     if v == "CIN":
-        clevs = [-400, -300, -200, -150, -100, -50, -20]
+        note = ""
+        if has_data and abs(vmin) < 2.0:
+            clevs = [-100, -75, -50, -30, -15, -5, -1]
+            note = "Negligible CIN"
+        elif has_data and abs(p01) <= 65.0:
+            clevs = [-70, -50, -35, -22, -12, -5, -1]
+        elif has_data and abs(p01) <= 220.0:
+            clevs = [-220, -160, -110, -70, -40, -20, -5]
+        else:
+            clevs = [-450, -350, -250, -175, -120, -70, -30, -10]
         colors = _interp_rgb_ramp(COLOR_RAMPS["cin"], len(clevs) + 1)
-        return _build_grads_palette_block(clevs, colors), clevs, ""
+        return _build_grads_palette_block(clevs, colors), clevs, note
 
     if v in ("REFC", "REFD"):
-        clevs = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
+        note = "No Significant Echo (<5 dBZ)" if (has_data and vmax < 5.0) else ""
+        if has_data and vmax > 55.0:
+            clevs = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65]
+        else:
+            clevs = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]
         colors = _interp_rgb_ramp(COLOR_RAMPS["refl"], len(clevs) + 1)
-        return _build_grads_palette_block(clevs, colors), clevs, ""
+        return _build_grads_palette_block(clevs, colors), clevs, note
 
     if v in ("LFTX", "4LFTX"):
-        clevs = [-8, -6, -4, -2, 0, 2, 4, 6, 8]
-        colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_rwb"], len(clevs) + 1)
+        if has_data and p99 > 12.0 and p01 >= -2.0:
+            clevs = [-4, -2, 0, 2, 4, 7, 10, 14, 18, 22]
+            colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_rwb"][3:], len(clevs) + 1)
+        else:
+            clevs = [-8, -6, -4, -2, 0, 2, 4, 6, 8]
+            colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_rwb"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, "<0 Unstable | >0 Stable"
 
     if v == "HLCY":
-        clevs = [50, 100, 150, 200, 300, 400, 500, 700]
-        colors = _interp_rgb_ramp(COLOR_RAMPS["cape"], len(clevs) + 1)
+        if has_data and p01 < -50.0 and abs(p01) > 0.6 * max(1.0, p99):
+            lim = max(150.0, abs_p985)
+            clevs = _build_symmetric_levels(lim, target_half=5, candidates=[25, 50, 75, 100, 150])
+            colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
+        elif has_data and p99 <= 150.0:
+            clevs = [10, 25, 45, 70, 100, 140, 190, 250]
+            colors = _interp_rgb_ramp(COLOR_RAMPS["cape"], len(clevs) + 1)
+        else:
+            clevs = [50, 100, 150, 200, 300, 400, 500, 700]
+            colors = _interp_rgb_ramp(COLOR_RAMPS["cape"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
     if v == "ABSV":
-        clevs = [-4, 0, 4, 8, 12, 16, 20, 26, 34]
-        colors = _interp_rgb_ramp(COLOR_RAMPS["vort"], len(clevs) + 1)
+        if has_data and p01 < -4.0 and p99 > 4.0 and min(abs(p01), abs(p99)) > 0.35 * max(abs(p01), abs(p99)):
+            clevs = [-24, -18, -12, -8, -4, 4, 8, 12, 18, 24]
+            colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
+        elif has_data and p50 < 0.0:
+            clevs = [-34, -26, -20, -16, -12, -8, -4, 0, 4]
+            colors = _interp_rgb_ramp(list(reversed(COLOR_RAMPS["vort"])), len(clevs) + 1)
+        else:
+            clevs = [-4, 0, 4, 8, 12, 16, 20, 26, 34]
+            colors = _interp_rgb_ramp(COLOR_RAMPS["vort"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
     if v == "VIS":
-        clevs = [0.2, 0.5, 1, 2, 5, 10, 15]
+        note = "Good Visibility (>15 km)" if (has_data and p01 >= 15.0) else ""
+        clevs = [0.2, 0.5, 1, 2, 4, 7, 10, 15, 20]
         colors = _interp_rgb_ramp(COLOR_RAMPS["vis"], len(clevs) + 1)
-        return _build_grads_palette_block(clevs, colors), clevs, ""
+        return _build_grads_palette_block(clevs, colors), clevs, note
 
-    if v in ("DSWRF", "DLWRF", "USWRF", "ULWRF"):
-        clevs = [50, 150, 250, 350, 450, 550, 700, 850]
+    # --- 13. RADIATION & SURFACE HEAT FLUXES (W/m2) ---
+    if v in ("DSWRF", "USWRF"):
+        note = ""
+        if has_data and vmax <= 2.0:
+            clevs = [0.5, 1, 2, 5, 10, 20, 40, 80]
+            note = "Nighttime / Near-Zero Solar"
+        elif has_data and vmax <= 30.0:
+            clevs = [0.5, 1, 2, 4, 7, 10, 15, 20, 30]
+            note = "Low Sun / Dawn-Dusk"
+        elif has_data and vmax <= 120.0:
+            clevs = [5, 12, 20, 35, 50, 70, 90, 110, 130]
+        elif has_data and vmax <= 300.0:
+            clevs = [15, 35, 60, 90, 125, 165, 210, 260, 320]
+        elif has_data and vmax <= 600.0:
+            clevs = [30, 75, 125, 180, 240, 320, 400, 500, 600]
+        else:
+            clevs = [50, 150, 250, 350, 450, 550, 700, 850, 1000]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["rad"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, note
+
+    if v in ("DLWRF", "ULWRF"):
+        if has_data and (p99 - p01) > 5.0:
+            clevs = _build_adaptive_linear_levels(
+                max(0.0, p01),
+                p99,
+                target_bins=10,
+                max_levels=13,
+                min_levels=6,
+                candidates=[10, 20, 25, 30, 40, 50],
+                clamp_zero=True,
+            )
+        else:
+            clevs = [160, 200, 240, 280, 320, 360, 400, 440, 480]
         colors = _interp_rgb_ramp(COLOR_RAMPS["rad"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    if has_data and (p99 - p01) > 1e-6:
-        if p01 < 0 < p99 and min(abs(p01), abs(p99)) > 0.15 * max(abs(p01), abs(p99)):
-            lim = abs_p985 if abs_p985 > 0 else max(abs(p01), abs(p99))
-            step = _choose_nice_step(2.0 * lim, target_bins=10)
-            half_n = max(3, min(6, int(math.ceil(lim / step))))
-            clevs = [i * step for i in range(-half_n, half_n + 1) if i != 0]
+    if v in ("SHTFL", "LHTFL"):
+        if has_data and p01 < -5.0 and p99 > 5.0:
+            lim = max(25.0, abs_p985)
+            clevs = _build_symmetric_levels(lim, target_half=5, candidates=[10, 20, 25, 40, 50, 75, 100, 150])
             colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
+            return _build_grads_palette_block(clevs, colors), clevs, "<0 Downward | >0 Upward"
+        elif has_data and (p99 - p01) > 2.0:
+            clevs = _build_adaptive_linear_levels(
+                p01,
+                p99,
+                target_bins=10,
+                max_levels=13,
+                min_levels=6,
+                candidates=[5, 10, 20, 25, 40, 50, 75, 100],
+                clamp_zero=(p01 >= 0.0),
+            )
+            colors = _interp_rgb_ramp(COLOR_RAMPS["rad"], len(clevs) + 1)
             return _build_grads_palette_block(clevs, colors), clevs, ""
         else:
-            step = _choose_nice_step(p99 - p01, target_bins=11)
-            lo = math.floor(p01 / step) * step
-            hi = math.ceil(p99 / step) * step
-            clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
-            if len(clevs) > 15:
-                step *= 2
-                lo = math.floor(p01 / step) * step
-                hi = math.ceil(p99 / step) * step
-                clevs = [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+            clevs = [-100, -60, -30, -10, 10, 30, 60, 100, 160, 240]
+            colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
+            return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    # --- 14. UNIVERSAL DATA-DRIVEN FALLBACK (INCLUDING CONSTANT FIELDS) ---
+    if has_data:
+        if (p99 - p01) > 1e-9:
+            if p01 < 0 < p99 and min(abs(p01), abs(p99)) > 0.15 * max(abs(p01), abs(p99)):
+                lim = abs_p985 if abs_p985 > 0 else max(abs(p01), abs(p99))
+                clevs = _build_symmetric_levels(lim, target_half=5)
+                colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
+                return _build_grads_palette_block(clevs, colors), clevs, ""
+            clevs = _build_adaptive_linear_levels(
+                p01,
+                p99,
+                target_bins=10,
+                max_levels=13,
+                min_levels=6,
+                clamp_zero=(p01 >= 0.0),
+            )
             ramp_key = req if req in COLOR_RAMPS else "hgt"
             colors = _interp_rgb_ramp(COLOR_RAMPS[ramp_key], len(clevs) + 1)
             return _build_grads_palette_block(clevs, colors), clevs, ""
+        else:
+            # Uniform / constant field guard: avoid GrADS default rainbow crash
+            center = p50
+            delta = max(1.0, abs(center) * 0.1)
+            clevs = [round(center - 2 * delta, 6), round(center - delta, 6), round(center, 6), round(center + delta, 6), round(center + 2 * delta, 6)]
+            ramp_key = req if req in COLOR_RAMPS else "hgt"
+            colors = _interp_rgb_ramp(COLOR_RAMPS[ramp_key], len(clevs) + 1)
+            return _build_grads_palette_block(clevs, colors), clevs, "Uniform Field"
 
     return "", [], ""
 
@@ -1504,12 +1803,14 @@ def _compute_smart_cint(var: str, level_short: str, valid_vals: np.ndarray, is_d
         p02, p98 = [float(x) for x in np.percentile(valid_vals, [2, 98])]
         span = p98 - p02
         if span > 1e-6:
-            if v in ("PRMSL", "MSLET", "PRES"):
+            if v in ("PRMSL", "MSLET"):
                 return _fmt_num(_choose_nice_step(span, target_bins=12, candidates=[2, 4, 6, 8, 10]))
+            if v == "PRES":
+                return _fmt_num(_choose_nice_step(span, target_bins=12, candidates=[2, 4, 6, 8, 10, 20, 25, 40, 50, 75, 100]))
             if v == "HGT":
-                return _fmt_num(_choose_nice_step(span, target_bins=12, candidates=[20, 30, 40, 60, 80, 120, 160]))
-            if v in ("TMP", "DPT", "TMAX", "TMIN", "APTMP"):
-                return _fmt_num(_choose_nice_step(span, target_bins=11, candidates=[1, 2, 3, 4, 5, 6]))
+                return _fmt_num(_choose_nice_step(span, target_bins=12, candidates=[20, 30, 40, 60, 80, 120, 160, 200, 300, 500]))
+            if v in ("TMP", "DPT", "TMAX", "TMIN", "APTMP", "POT"):
+                return _fmt_num(_choose_nice_step(span, target_bins=11, candidates=[1, 2, 3, 4, 5, 6, 8, 10]))
             return _fmt_num(_choose_nice_step(span, target_bins=10))
 
     if v in ("PRMSL", "MSLET", "PRES"):
@@ -1522,7 +1823,7 @@ def _compute_smart_cint(var: str, level_short: str, valid_vals: np.ndarray, is_d
         if pmb is not None and pmb >= 800:
             return "30"
         return "60"
-    if v in ("TMP", "DPT", "TMAX", "TMIN", "APTMP"):
+    if v in ("TMP", "DPT", "TMAX", "TMIN", "APTMP", "POT"):
         return "2" if is_diff else "4"
     if v == "RH":
         return "10"
@@ -1912,7 +2213,7 @@ def generate_default_body(
                 "'set clab masked'",
                 f"'d {p_expr}'",
             ])
-        elif p_var in ("PRMSL", "MSLET"):
+        elif p_var in ("PRMSL", "MSLET", "PRES"):
             cint = _compute_smart_cint(p_var, p_short, p_valid, is_diff=False)
             lines.extend([
                 "'set gxout contour'",
