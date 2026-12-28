@@ -1,0 +1,130 @@
+{
+  "id": "wxm_65bdf2ae5714",
+  "status": "ok",
+  "title": "wxmaps.net 20261228 12Z +024h",
+  "date": "20261228",
+  "run": "12",
+  "hour": 24,
+  "valid_time": "2026-12-29T12:00:00Z",
+  "domain": {
+    "lat_min": 34.0,
+    "lat_max": 42.0,
+    "lon_min": 19.0,
+    "lon_max": 29.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-28T19:47:30Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "* GREECE - REALISTIC SNOW LEVEL [m ASL] (5-LEVEL PSYCHROMETRIC TOP-DOWN)\n'set lat 34 42'\n'set lon 19 29'\n\n'q time'\nvt = subwrd(result,3)\n\n* 1. 2-step Psychrometric Wet-Bulb Temp (deg C) at 1000, 925, 850, 750, 700 hPa\n'define t10 = TMP_1000mb - 273.15'\n'define r10a = const(maskout(RH_1000mb, RH_1000mb - 1.0), 1.0, -u)'\n'define r10 = const(maskout(r10a, 100.0 - r10a), 100.0, -u)'\n'define es10 = 6.112 * exp((17.67 * t10) / (t10 + 243.5))'\n'define ea10 = es10 * (r10 / 100.0)'\n'define s10a = es10 * 4302.645 / ((t10 + 243.5) * (t10 + 243.5))'\n'define tw10a = t10 - (es10 - ea10) / (s10a + 0.660)'\n'define tm10 = 0.5 * (t10 + tw10a)'\n'define es10m = 6.112 * exp((17.67 * tm10) / (tm10 + 243.5))'\n'define s10b = es10m * 4302.645 / ((tm10 + 243.5) * (tm10 + 243.5))'\n'define tw10 = t10 - (es10 - ea10) / (s10b + 0.660)'\n\n'define t92 = TMP_925mb - 273.15'\n'define r92a = const(maskout(RH_925mb, RH_925mb - 1.0), 1.0, -u)'\n'define r92 = const(maskout(r92a, 100.0 - r92a), 100.0, -u)'\n'define es92 = 6.112 * exp((17.67 * t92) / (t92 + 243.5))'\n'define ea92 = es92 * (r92 / 100.0)'\n'define s92a = es92 * 4302.645 / ((t92 + 243.5) * (t92 + 243.5))'\n'define tw92a = t92 - (es92 - ea92) / (s92a + 0.6105)'\n'define tm92 = 0.5 * (t92 + tw92a)'\n'define es92m = 6.112 * exp((17.67 * tm92) / (tm92 + 243.5))'\n'define s92b = es92m * 4302.645 / ((tm92 + 243.5) * (tm92 + 243.5))'\n'define tw92 = t92 - (es92 - ea92) / (s92b + 0.6105)'\n\n'define t85 = TMP_850mb - 273.15'\n'define r85a = const(maskout(RH_850mb, RH_850mb - 1.0), 1.0, -u)'\n'define r85 = const(maskout(r85a, 100.0 - r85a), 100.0, -u)'\n'define es85 = 6.112 * exp((17.67 * t85) / (t85 + 243.5))'\n'define ea85 = es85 * (r85 / 100.0)'\n'define s85a = es85 * 4302.645 / ((t85 + 243.5) * (t85 + 243.5))'\n'define tw85a = t85 - (es85 - ea85) / (s85a + 0.561)'\n'define tm85 = 0.5 * (t85 + tw85a)'\n'define es85m = 6.112 * exp((17.67 * tm85) / (tm85 + 243.5))'\n'define s85b = es85m * 4302.645 / ((tm85 + 243.5) * (tm85 + 243.5))'\n'define tw85 = t85 - (es85 - ea85) / (s85b + 0.561)'\n\n'define t75 = TMP_750mb - 273.15'\n'define r75a = const(maskout(RH_750mb, RH_750mb - 1.0), 1.0, -u)'\n'define r75 = const(maskout(r75a, 100.0 - r75a), 100.0, -u)'\n'define es75 = 6.112 * exp((17.67 * t75) / (t75 + 243.5))'\n'define ea75 = es75 * (r75 / 100.0)'\n'define s75a = es75 * 4302.645 / ((t75 + 243.5) * (t75 + 243.5))'\n'define tw75a = t75 - (es75 - ea75) / (s75a + 0.495)'\n'define tm75 = 0.5 * (t75 + tw75a)'\n'define es75m = 6.112 * exp((17.67 * tm75) / (tm75 + 243.5))'\n'define s75b = es75m * 4302.645 / ((tm75 + 243.5) * (tm75 + 243.5))'\n'define tw75 = t75 - (es75 - ea75) / (s75b + 0.495)'\n\n'define t70 = TMP_700mb - 273.15'\n'define r70a = const(maskout(RH_700mb, RH_700mb - 1.0), 1.0, -u)'\n'define r70 = const(maskout(r70a, 100.0 - r70a), 100.0, -u)'\n'define es70 = 6.112 * exp((17.67 * t70) / (t70 + 243.5))'\n'define ea70 = es70 * (r70 / 100.0)'\n'define s70a = es70 * 4302.645 / ((t70 + 243.5) * (t70 + 243.5))'\n'define tw70a = t70 - (es70 - ea70) / (s70a + 0.462)'\n'define tm70 = 0.5 * (t70 + tw70a)'\n'define es70m = 6.112 * exp((17.67 * tm70) / (tm70 + 243.5))'\n'define s70b = es70m * 4302.645 / ((tm70 + 243.5) * (tm70 + 243.5))'\n'define tw70 = t70 - (es70 - ea70) / (s70b + 0.462)'\n\n* 2. Top-Down Wet-Bulb Zero Height (WBZ0, m ASL) - NO summing, NO underground 975mb bugs\n'define z0 = 0.0 * tw10'\n\n'define m1 = const(maskout(0.0 * tw10 + 1.0, tw10 - 0.001), 0.0, -u)'\n'define d1 = abs(tw10 - tw92) + 0.001'\n'define f1a = const(maskout(tw10 / d1, 1.0 - tw10 / d1), 1.0, -u)'\n'define f1 = const(maskout(f1a, f1a), 0.0, -u)'\n'define z1 = HGT_1000mb + (HGT_925mb - HGT_1000mb) * f1'\n'define z0 = m1 * z1 + (1.0 - m1) * z0'\n\n'define m2 = const(maskout(0.0 * tw92 + 1.0, tw92 - 0.001), 0.0, -u)'\n'define d2 = abs(tw92 - tw85) + 0.001'\n'define f2a = const(maskout(tw92 / d2, 1.0 - tw92 / d2), 1.0, -u)'\n'define f2 = const(maskout(f2a, f2a), 0.0, -u)'\n'define z2 = HGT_925mb + (HGT_850mb - HGT_925mb) * f2'\n'define z0 = m2 * z2 + (1.0 - m2) * z0'\n\n'define m3 = const(maskout(0.0 * tw85 + 1.0, tw85 - 0.001), 0.0, -u)'\n'define d3 = abs(tw85 - tw75) + 0.001'\n'define f3a = const(maskout(tw85 / d3, 1.0 - tw85 / d3), 1.0, -u)'\n'define f3 = const(maskout(f3a, f3a), 0.0, -u)'\n'define z3 = HGT_850mb + (HGT_750mb - HGT_850mb) * f3'\n'define z0 = m3 * z3 + (1.0 - m3) * z0'\n\n'define m4 = const(maskout(0.0 * tw75 + 1.0, tw75 - 0.001), 0.0, -u)'\n'define d4 = abs(tw75 - tw70) + 0.001'\n'define f4a = const(maskout(tw75 / d4, 1.0 - tw75 / d4), 1.0, -u)'\n'define f4 = const(maskout(f4a, f4a), 0.0, -u)'\n'define z4 = HGT_750mb + (HGT_700mb - HGT_750mb) * f4'\n'define z0 = m4 * z4 + (1.0 - m4) * z0'\n\n'define m5 = const(maskout(0.0 * tw70 + 1.0, tw70 - 0.001), 0.0, -u)'\n'define z5 = HGT_700mb + tw70 * 180.0'\n'define z0 = m5 * z5 + (1.0 - m5) * z0'\n\n'define wbz0 = const(maskout(z0, z0), 0.0, -u)'\n\n* 3. Smooth & Capped Realistic Snow Level (NO abrupt t925 cliff, NO runaway cooling)\n'define thk = (HGT_500mb - HGT_1000mb) / 10.0'\n'define dynraw = const(maskout((536.0 - thk) * 15.0, 536.0 - thk), 0.0, -u)'\n'define dyn = const(maskout(dynraw, 120.0 - dynraw), 120.0, -u)'\n'define prmmh = PRATE_sfc * 3600.0'\n'define pdrop = const(maskout(prmmh * 30.0, 150.0 - prmmh * 30.0), 150.0, -u)'\n'define snowraw = wbz0 - 180.0 - dyn - pdrop'\n'define snowlvl = const(maskout(snowraw, snowraw), 0.0, -u)'\n\n* 4. Layout & Smooth Continuous Palette (100m..2400m, NO white hole or black block)\n'set parea 0.78 10.42 1.38 7.52'\n'set xlint 1'\n'set ylint 1'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n\n'set rgb 21  92  34 175'\n'set rgb 22  62  68 215'\n'set rgb 23  32 118 240'\n'set rgb 24  48 168 242'\n'set rgb 25  78 208 214'\n'set rgb 26  72 204 128'\n'set rgb 27 132 218  78'\n'set rgb 28 206 232  76'\n'set rgb 29 254 226  78'\n'set rgb 30 254 178  58'\n'set rgb 31 248 122  44'\n'set rgb 32 228  64  48'\n'set rgb 33 196  38  98'\n'set rgb 34 148  30 144'\n'set rgb 35  88  22 112'\n\n'set gxout shaded'\n'set csmooth on'\n'set clevs 100 200 300 400 500 600 800 1000 1200 1400 1600 1800 2000 2400'\n'set ccols 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35'\n'd snowlvl'\n'run cbarn.gs m'\n\n* 5. Clean Green Contours every 200 m (masked labels prevent city text collisions)\n'set rgb 41  12  95  38'\n'set gxout contour'\n'set clevs 200 400 600 800 1000 1200 1400 1600 1800 2000 2400'\n'set ccolor 41'\n'set cstyle 1'\n'set cthick 5'\n'set clopts 41 4 0.088'\n'set clab masked'\n'd snowlvl'\n\n* 6. Cities with White Halo (no label collision)\n'set rgb 43 255 255 255'\ncn.1  = 'Thessaloniki' ; clat.1  = 40.640 ; clon.1  = 22.944\ncn.2  = 'Ioannina'     ; clat.2  = 39.665 ; clon.2  = 20.854\ncn.3  = 'Larissa'      ; clat.3  = 39.639 ; clon.3  = 22.419\ncn.4  = 'Patra'        ; clat.4  = 38.246 ; clon.4  = 21.735\ncn.5  = 'Pyrgos'       ; clat.5  = 37.691 ; clon.5  = 21.428\ncn.6  = 'Tripoli'      ; clat.6  = 37.510 ; clon.6  = 22.373\ncn.7  = 'Thiva'        ; clat.7  = 38.324 ; clon.7  = 23.318\ncn.8  = 'Chalkida'     ; clat.8  = 38.463 ; clon.8  = 23.595\ncn.9  = 'Athens'       ; clat.9  = 37.983 ; clon.9  = 23.727\ncn.10 = 'Marathonas'   ; clat.10 = 38.153 ; clon.10 = 23.962\ncn.11 = 'Heraklion'    ; clat.11 = 35.339 ; clon.11 = 25.144\n\ni = 1\nwhile (i <= 11)\n  'q w2xy 'clon.i' 'clat.i\n  cx = subwrd(result,3)\n  cy = subwrd(result,6)\n  tx = cx + 0.08\n  ty = cy + 0.02\n  txs = tx + 0.015\n  tys = ty - 0.012\n  'set line 43'\n  'draw mark 3 'cx' 'cy' 0.10'\n  'set line 90'\n  'draw mark 3 'cx' 'cy' 0.06'\n  'set string 43 l 6 0'\n  'set strsiz 0.085 0.095'\n  'draw string 'txs' 'tys' 'cn.i\n  'set string 90 l 5 0'\n  'set strsiz 0.085 0.095'\n  'draw string 'tx' 'ty' 'cn.i\n  i = i + 1\nendwhile\n\n* 7. Header\n'set string 90 c 6 0'\n'set strsiz 0.160 0.180'\n'draw string 5.60 8.12 Greece | Realistic Snow Level [m ASL]'\n'set string 91 c 4 0'\n'set strsiz 0.098 0.110'\n'draw string 5.60 7.78 GFS 0.25 deg | Valid: 'vt' | 5-Level Wet-Bulb + Capped Thickness & Precip Cooling'",
+  "error": "",
+  "units": {
+    "HGT_1000mb": "gpm",
+    "HGT_500mb": "gpm",
+    "HGT_700mb": "gpm",
+    "HGT_750mb": "gpm",
+    "HGT_850mb": "gpm",
+    "HGT_925mb": "gpm",
+    "PRATE_sfc": "mm/h",
+    "RH_1000mb": "%",
+    "RH_700mb": "%",
+    "RH_750mb": "%",
+    "RH_850mb": "%",
+    "RH_925mb": "%",
+    "TMP_1000mb": "deg C",
+    "TMP_700mb": "deg C",
+    "TMP_750mb": "deg C",
+    "TMP_850mb": "deg C",
+    "TMP_925mb": "deg C"
+  },
+  "grib_meta": {
+    "HGT_1000mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_500mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_700mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_750mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_925mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRATE_sfc": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_1000mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_700mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_750mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_925mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_1000mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_700mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_750mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_850mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_925mb": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_65bdf2ae5714.png"
+}
