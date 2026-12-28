@@ -130,6 +130,34 @@ VAR_BASE_UNITS = {
     "ULWRF": "W/m2",
     "SHTFL": "W/m2",
     "LHTFL": "W/m2",
+    "GFLUX": "W/m2",
+    "PEVPR": "W/m2",
+    "ICEC": "frac",
+    "ICETK": "m",
+    "ICETMP": "K",
+    "LAND": "0/1",
+    "CRAIN": "0/1",
+    "CFRZR": "0/1",
+    "CICEP": "0/1",
+    "CPOZP": "%",
+    "ALBDO": "%",
+    "VEG": "%",
+    "SOILW": "m3/m3",
+    "WILT": "m3/m3",
+    "WATR": "mm",
+    "CNWAT": "kg/m2",
+    "CWAT": "kg/m2",
+    "SFCR": "m",
+    "FRICV": "m/s",
+    "SUNSD": "s",
+    "TOZNE": "DU",
+    "HINDEX": "index",
+    "CWORK": "J/kg",
+    "CLWMR": "kg/kg",
+    "ICMR": "kg/kg",
+    "RWMR": "kg/kg",
+    "SNMR": "kg/kg",
+    "GRLE": "kg/kg",
 }
 
 VAR_DISPLAY_NAMES = {
@@ -181,6 +209,34 @@ VAR_DISPLAY_NAMES = {
     "ULWRF": "Upward Longwave Radiation",
     "SHTFL": "Sensible Heat Flux",
     "LHTFL": "Latent Heat Flux",
+    "GFLUX": "Ground Heat Flux",
+    "PEVPR": "Potential Evaporation Rate",
+    "ICEC": "Sea Ice Cover",
+    "ICETK": "Sea Ice Thickness",
+    "ICETMP": "Sea Ice Temperature",
+    "LAND": "Land-Sea Mask",
+    "CRAIN": "Categorical Rain",
+    "CFRZR": "Categorical Freezing Rain",
+    "CICEP": "Categorical Ice Pellets",
+    "CPOZP": "Frozen Precip Percent",
+    "ALBDO": "Surface Albedo",
+    "VEG": "Vegetation Cover",
+    "SOILW": "Volumetric Soil Moisture",
+    "WILT": "Wilting Point",
+    "WATR": "Water Runoff",
+    "CNWAT": "Canopy Surface Water",
+    "CWAT": "Cloud Water",
+    "SFCR": "Surface Roughness",
+    "FRICV": "Friction Velocity",
+    "SUNSD": "Sunshine Duration",
+    "TOZNE": "Total Column Ozone",
+    "HINDEX": "Haines Index",
+    "CWORK": "Cloud Work Function",
+    "CLWMR": "Cloud Mixing Ratio",
+    "ICMR": "Ice Mixing Ratio",
+    "RWMR": "Rain Mixing Ratio",
+    "SNMR": "Snow Mixing Ratio",
+    "GRLE": "Graupel Mixing Ratio",
 }
 
 LEVEL_DISPLAY_NAMES = {
@@ -854,7 +910,16 @@ def _parse_grib_message(gid, req_lon_min: float):
             return default
 
     raw_unit = str(_safe_get("units", "") or "").strip()
-    raw_unit = raw_unit.replace("**-1", "/s").replace("**-2", "/m2").replace("m s/s", "m/s")
+    raw_unit = raw_unit.replace("**-1", "/s").replace("**-2", "/m2").replace("**2", "2").replace("m s/s", "m/s")
+    ru_low = raw_unit.lower()
+    if ru_low in ("(0 - 1)", "0 - 1", "proportion", "fraction", "dimensionless"):
+        raw_unit = "0-1"
+    elif ru_low in ("numeric", "none", "~", "unknown"):
+        raw_unit = "index"
+    elif ru_low.startswith("(code table"):
+        raw_unit = "code"
+    elif ru_low in ("kg/m2/s", "kg m/m2/s", "kg/m2 s"):
+        raw_unit = "mm/s"
     step_type = str(_safe_get("stepType", "") or "").strip().lower()
     step_range = str(_safe_get("stepRange", "") or "").strip()
 
@@ -931,7 +996,7 @@ def get_standard_transform(var: str, gname: str, field_meta: dict | None = None)
     v = var.upper()
     fm = field_meta or {}
 
-    if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP"):
+    if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP", "ICETMP"):
         return f"{gname} - 273.15", "deg C", lambda x: x - 273.15
     if v in ("PRMSL", "MSLET", "PRES"):
         return f"{gname} / 100.0", "hPa", lambda x: x / 100.0
@@ -947,6 +1012,10 @@ def get_standard_transform(var: str, gname: str, field_meta: dict | None = None)
         return f"{gname} / 1000.0", "km", lambda x: x / 1000.0
     if v == "SNOD":
         return f"{gname} * 100.0", "cm", lambda x: x * 100.0
+    if v == "ICEC":
+        return f"{gname} * 100.0", "%", lambda x: x * 100.0
+    if v in ("CLWMR", "ICMR", "RWMR", "SNMR", "GRLE"):
+        return f"{gname} * 1000.0", "g/kg", lambda x: x * 1000.0
     if v in ACCUM_PRECIP_VARS:
         span = fm.get("span_hours")
         unit = f"mm/{span}h" if span else "mm"
@@ -964,7 +1033,7 @@ def infer_display_unit(var: str, gname: str, script_text: str, raw_unit: str = "
     fm = field_meta or {}
     esc = re.escape(gname)
 
-    if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP"):
+    if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP", "ICETMP"):
         return "deg C" if "273.15" in s else "K"
     if v in ("PRMSL", "MSLET", "PRES"):
         if re.search(rf"{esc}[^\n]*?/\s*100(?:\.0)?\b", s):
@@ -992,6 +1061,12 @@ def infer_display_unit(var: str, gname: str, script_text: str, raw_unit: str = "
         return "km"
     if v == "SNOD" and re.search(rf"{esc}[^\n]*?\*\s*100(?:\.0)?\b", s):
         return "cm"
+    if v == "ICEC":
+        if re.search(rf"{esc}[^\n]*?\*\s*100(?:\.0)?\b", s):
+            return "%"
+        return "0-1"
+    if v in ("CLWMR", "ICMR", "RWMR", "SNMR", "GRLE") and re.search(rf"{esc}[^\n]*?\*\s*1000(?:\.0)?\b", s):
+        return "g/kg"
     if v in ACCUM_PRECIP_VARS:
         span = fm.get("span_hours")
         return f"mm/{span}h" if span else "mm"
@@ -1003,7 +1078,7 @@ def infer_display_unit(var: str, gname: str, script_text: str, raw_unit: str = "
 def convert_point_value(var: str, unit: str, val: float) -> float:
     """Ensures point-probe values match the exact unit rendered on the map."""
     v = var.upper()
-    if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP") and unit == "deg C":
+    if v in ("TMP", "DPT", "TMAX", "TMIN", "TSOIL", "APTMP", "ICETMP") and unit == "deg C":
         return val - 273.15
     if v in ("PRMSL", "MSLET", "PRES") and unit == "hPa":
         return val / 100.0
@@ -1026,6 +1101,10 @@ def convert_point_value(var: str, unit: str, val: float) -> float:
         return val / 1000.0
     if v == "SNOD" and unit == "cm":
         return val * 100.0
+    if v == "ICEC" and unit == "%":
+        return val * 100.0
+    if v in ("CLWMR", "ICMR", "RWMR", "SNMR", "GRLE") and unit == "g/kg":
+        return val * 1000.0
     return val
 
 
@@ -1116,6 +1195,18 @@ COLOR_RAMPS = {
     "rad": [
         (244, 248, 252), (218, 236, 255), (172, 222, 245), (182, 234, 164),
         (250, 234, 92), (255, 178, 44), (244, 102, 26), (204, 34, 30), (138, 14, 36),
+    ],
+    "ice": [
+        (255, 255, 255), (214, 240, 255), (162, 220, 252), (98, 186, 246),
+        (46, 142, 228), (30, 96, 198), (44, 58, 168), (88, 36, 152),
+        (142, 32, 148), (196, 48, 164), (232, 118, 206), (248, 210, 242),
+    ],
+    "landmask": [
+        (214, 234, 250), (212, 224, 192),
+    ],
+    "soilw": [
+        (228, 204, 158), (216, 194, 134), (196, 214, 142), (144, 208, 136),
+        (82, 190, 148), (42, 156, 174), (28, 114, 186), (24, 68, 156), (48, 36, 128),
     ],
 }
 
@@ -1346,11 +1437,43 @@ def compute_smart_palette(
     else:
         vmin = vmax = p01 = p02 = p50 = p98 = p99 = p995 = abs_p985 = 0.0
 
-    # --- 1. BINARY / CATEGORICAL FIELDS (CSNOW, CRAIN, CFRZR, CICEP) ---
+    # Effective spread prevents sparse fields (<1% active pixels) from collapsing to "Uniform Field"
+    use_lo, use_hi = (p01, p99) if (has_data and (p99 - p01) > 1e-9) else (vmin, vmax)
+    eff_span = max(0.0, use_hi - use_lo)
+
+    # --- 1. BINARY / CATEGORICAL FIELDS (CSNOW, CRAIN, CFRZR, CICEP, LAND) ---
     if v in ("CSNOW", "CRAIN", "CFRZR", "CICEP"):
         clevs = [0.5]
         colors = [(242, 246, 250), (52, 112, 236)]
         note = "0 = No | 1 = Yes" if (not has_data or vmax >= 0.5) else "None in Domain (All 0)"
+        return _build_grads_palette_block(clevs, colors), clevs, note
+
+    if v == "LAND":
+        clevs = [0.5]
+        colors = COLOR_RAMPS["landmask"]
+        return _build_grads_palette_block(clevs, colors), clevs, "0 = Water | 1 = Land"
+
+    # --- 1b. SEA ICE COVER (ICEC in %, 0-100) & ICE THICKNESS (ICETK, m) ---
+    if v == "ICEC":
+        clevs = [1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95]
+        if has_data and vmax < 1.0:
+            note = "No Sea Ice Cover (<1%)"
+        else:
+            note = "Open Water/Land <1%"
+        colors = _interp_rgb_ramp(COLOR_RAMPS["ice"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, note
+
+    if v == "ICETK":
+        if has_data and vmax < 0.05:
+            clevs = [0.05, 0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0]
+            note = "No Significant Sea Ice"
+        elif has_data and vmax <= 1.5:
+            clevs = [0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.9, 1.2, 1.5]
+            note = ""
+        else:
+            clevs = [0.1, 0.25, 0.5, 0.8, 1.2, 1.6, 2.0, 2.5, 3.2, 4.0]
+            note = ""
+        colors = _interp_rgb_ramp(COLOR_RAMPS["ice"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, note
 
     # --- 2. VERTICAL VELOCITY (OMEGA, Pa/s): Symmetric 6-tier scale around 0 ---
@@ -1373,10 +1496,10 @@ def compute_smart_palette(
     # --- 3. GEOPOTENTIAL HEIGHT (HGT, gpm) & PBL HEIGHT (HPBL, m) ---
     if v == "HGT":
         is_alt = (level_short or "").lower() in ("sfc", "0c", "trop")
-        if has_data and (p99 - p01) > 1.0:
+        if has_data and eff_span > 1.0:
             clevs = _build_adaptive_linear_levels(
-                p01,
-                p99,
+                use_lo,
+                use_hi,
                 target_bins=12,
                 max_levels=14,
                 min_levels=6,
@@ -1389,10 +1512,10 @@ def compute_smart_palette(
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
     if v == "HPBL":
-        if has_data and (p99 - p01) > 20.0:
+        if has_data and eff_span > 20.0:
             clevs = _build_adaptive_linear_levels(
-                max(0.0, p01),
-                p99,
+                max(0.0, use_lo),
+                use_hi,
                 target_bins=11,
                 max_levels=13,
                 min_levels=6,
@@ -1405,12 +1528,12 @@ def compute_smart_palette(
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
     # --- 4. TEMPERATURE (TMP, TMAX, TMIN, APTMP, TSOIL in deg C) & POTENTIAL TEMP (POT in K) ---
-    if v in ("TMP", "TMAX", "TMIN", "APTMP", "TSOIL"):
+    if v in ("TMP", "TMAX", "TMIN", "APTMP", "TSOIL", "ICETMP"):
         is_surface_or_low = (pmb is None) or (pmb >= 700)
-        if has_data and (p99 - p01) > 0.05:
+        if has_data and eff_span > 0.05:
             clevs = _build_adaptive_linear_levels(
-                p01,
-                p99,
+                use_lo,
+                use_hi,
                 target_bins=12,
                 max_levels=14,
                 min_levels=6,
@@ -1436,10 +1559,10 @@ def compute_smart_palette(
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
     if v == "POT":
-        if has_data and (p99 - p01) > 0.5:
+        if has_data and eff_span > 0.5:
             clevs = _build_adaptive_linear_levels(
-                p01,
-                p99,
+                use_lo,
+                use_hi,
                 target_bins=12,
                 max_levels=14,
                 min_levels=6,
@@ -1453,10 +1576,10 @@ def compute_smart_palette(
 
     # --- 5. DEWPOINT (DPT, deg C) ---
     if v == "DPT":
-        if has_data and (p99 - p01) > 0.2:
+        if has_data and eff_span > 0.2:
             clevs = _build_adaptive_linear_levels(
-                p01,
-                p99,
+                use_lo,
+                use_hi,
                 target_bins=12,
                 max_levels=14,
                 min_levels=6,
@@ -1606,8 +1729,8 @@ def compute_smart_palette(
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
     if v == "SPFH":
-        if has_data and p99 < 0.35 and (p99 - p01) > 1e-5:
-            clevs = _build_adaptive_linear_levels(max(0.0, p01), p99, target_bins=9, max_levels=11, min_levels=5, clamp_zero=True)
+        if has_data and use_hi < 0.35 and eff_span > 1e-5:
+            clevs = _build_adaptive_linear_levels(max(0.0, use_lo), use_hi, target_bins=9, max_levels=11, min_levels=5, clamp_zero=True)
         elif has_data and p99 < 1.8:
             clevs = [0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 1.4, 2.0]
         elif has_data and p99 < 5.5:
@@ -1618,8 +1741,8 @@ def compute_smart_palette(
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
     if v == "O3MR":
-        if has_data and (p99 - p01) > 1e-4:
-            clevs = _build_adaptive_linear_levels(max(0.0, p01), p99, target_bins=10, max_levels=12, min_levels=5, clamp_zero=True)
+        if has_data and eff_span > 1e-4:
+            clevs = _build_adaptive_linear_levels(max(0.0, use_lo), use_hi, target_bins=10, max_levels=12, min_levels=5, clamp_zero=True)
         else:
             clevs = [0.1, 0.25, 0.5, 1.0, 2.0, 3.5, 5.0, 7.5, 10.0, 13.0]
         colors = _interp_rgb_ramp(COLOR_RAMPS["hgt"], len(clevs) + 1)
@@ -1726,10 +1849,10 @@ def compute_smart_palette(
         return _build_grads_palette_block(clevs, colors), clevs, note
 
     if v in ("DLWRF", "ULWRF"):
-        if has_data and (p99 - p01) > 5.0:
+        if has_data and eff_span > 5.0:
             clevs = _build_adaptive_linear_levels(
-                max(0.0, p01),
-                p99,
+                max(0.0, use_lo),
+                use_hi,
                 target_bins=10,
                 max_levels=13,
                 min_levels=6,
@@ -1741,7 +1864,43 @@ def compute_smart_palette(
         colors = _interp_rgb_ramp(COLOR_RAMPS["rad"], len(clevs) + 1)
         return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    if v in ("SHTFL", "LHTFL"):
+    if v in ("ALBDO", "VEG", "CPOZP"):
+        clevs = [5, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+        rk = "ice" if v == "ALBDO" else ("rh" if v == "VEG" else "snow")
+        colors = _interp_rgb_ramp(COLOR_RAMPS[rk], len(clevs) + 1)
+        note = "All Zero in Domain" if (has_data and vmax < 1.0) else ""
+        return _build_grads_palette_block(clevs, colors), clevs, note
+
+    if v in ("SOILW", "WILT"):
+        clevs = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["soilw"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v == "TOZNE":
+        if has_data and eff_span > 10.0:
+            clevs = _build_adaptive_linear_levels(max(0.0, use_lo), use_hi, target_bins=11, max_levels=13, min_levels=6, candidates=[5, 10, 15, 20, 25, 30], clamp_zero=True)
+        else:
+            clevs = [220, 240, 260, 280, 300, 320, 340, 360, 380, 420]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["hgt"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, ""
+
+    if v == "HINDEX":
+        clevs = [2, 3, 4, 5, 6]
+        colors = _interp_rgb_ramp(COLOR_RAMPS["rad"][2:], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, "Fire Weather Index"
+
+    if v in ("CLWMR", "ICMR", "RWMR", "SNMR", "GRLE"):
+        if has_data and vmax < 1e-4:
+            clevs = [0.01, 0.05, 0.1, 0.2, 0.4, 0.7, 1.0, 1.5]
+            note = "Trace / None"
+        else:
+            hi_m = max(0.05, vmax if (p99 <= 1e-4) else p995)
+            clevs = _build_adaptive_linear_levels(0.0, hi_m, target_bins=10, max_levels=12, min_levels=5, clamp_zero=True)
+            note = ""
+        colors = _interp_rgb_ramp(COLOR_RAMPS["snow"], len(clevs) + 1)
+        return _build_grads_palette_block(clevs, colors), clevs, note
+
+    if v in ("SHTFL", "LHTFL", "GFLUX", "PEVPR"):
         if has_data and p01 < -5.0 and p99 > 5.0:
             lim = max(25.0, abs_p985)
             clevs = _build_symmetric_levels(lim, target_half=5, candidates=[10, 20, 25, 40, 50, 75, 100, 150])
@@ -1764,30 +1923,40 @@ def compute_smart_palette(
             colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
             return _build_grads_palette_block(clevs, colors), clevs, ""
 
-    # --- 14. UNIVERSAL DATA-DRIVEN FALLBACK (INCLUDING CONSTANT FIELDS) ---
+    # --- 14. UNIVERSAL DATA-DRIVEN FALLBACK (SPARSE-SAFE & CONSTANT-SAFE) ---
     if has_data:
-        if (p99 - p01) > 1e-9:
-            if p01 < 0 < p99 and min(abs(p01), abs(p99)) > 0.15 * max(abs(p01), abs(p99)):
-                lim = abs_p985 if abs_p985 > 0 else max(abs(p01), abs(p99))
+        if eff_span > 1e-9:
+            is_sparse = (p99 - p01) <= 1e-9
+            note = "Sparse Field" if is_sparse else ""
+            if use_lo < 0 < use_hi and min(abs(use_lo), abs(use_hi)) > 0.15 * max(abs(use_lo), abs(use_hi)):
+                lim = abs_p985 if (not is_sparse and abs_p985 > 0) else max(abs(use_lo), abs(use_hi))
                 clevs = _build_symmetric_levels(lim, target_half=5)
                 colors = _interp_rgb_ramp(COLOR_RAMPS["diverging_bwr"], len(clevs) + 1)
-                return _build_grads_palette_block(clevs, colors), clevs, ""
+                return _build_grads_palette_block(clevs, colors), clevs, note
             clevs = _build_adaptive_linear_levels(
-                p01,
-                p99,
+                use_lo,
+                use_hi,
                 target_bins=10,
                 max_levels=13,
                 min_levels=6,
-                clamp_zero=(p01 >= 0.0),
+                clamp_zero=(vmin >= 0.0),
             )
             ramp_key = req if req in COLOR_RAMPS else "hgt"
             colors = _interp_rgb_ramp(COLOR_RAMPS[ramp_key], len(clevs) + 1)
-            return _build_grads_palette_block(clevs, colors), clevs, ""
+            return _build_grads_palette_block(clevs, colors), clevs, note
         else:
-            # Uniform / constant field guard: avoid GrADS default rainbow crash
+            # Truly constant everywhere (vmin == vmax): avoid GrADS rainbow crash & avoid negative levels for >=0 fields
             center = p50
-            delta = max(1.0, abs(center) * 0.1)
-            clevs = [round(center - 2 * delta, 6), round(center - delta, 6), round(center, 6), round(center + delta, 6), round(center + 2 * delta, 6)]
+            if center == 0.0:
+                clevs = [0.1, 0.25, 0.5, 0.75, 1.0]
+            elif center > 0.0:
+                delta = max(0.05 * center, 1e-4)
+                clevs = [round(max(0.0, center + k * delta), 6) for k in (-2, -1, 0, 1, 2)]
+                if clevs[0] == 0.0:
+                    clevs = [round(center * f, 6) for f in (0.25, 0.5, 0.75, 1.0, 1.25)]
+            else:
+                delta = max(0.05 * abs(center), 1e-4)
+                clevs = [round(center + k * delta, 6) for k in (-2, -1, 0, 1, 2)]
             ramp_key = req if req in COLOR_RAMPS else "hgt"
             colors = _interp_rgb_ramp(COLOR_RAMPS[ramp_key], len(clevs) + 1)
             return _build_grads_palette_block(clevs, colors), clevs, "Uniform Field"
@@ -1809,8 +1978,10 @@ def _compute_smart_cint(var: str, level_short: str, valid_vals: np.ndarray, is_d
                 return _fmt_num(_choose_nice_step(span, target_bins=12, candidates=[2, 4, 6, 8, 10, 20, 25, 40, 50, 75, 100]))
             if v == "HGT":
                 return _fmt_num(_choose_nice_step(span, target_bins=12, candidates=[20, 30, 40, 60, 80, 120, 160, 200, 300, 500]))
-            if v in ("TMP", "DPT", "TMAX", "TMIN", "APTMP", "POT"):
+            if v in ("TMP", "DPT", "TMAX", "TMIN", "APTMP", "POT", "ICETMP"):
                 return _fmt_num(_choose_nice_step(span, target_bins=11, candidates=[1, 2, 3, 4, 5, 6, 8, 10]))
+            if v in ("DLWRF", "ULWRF", "DSWRF", "USWRF"):
+                return _fmt_num(_choose_nice_step(span, target_bins=7, candidates=[20, 25, 30, 40, 50, 75, 100]))
             return _fmt_num(_choose_nice_step(span, target_bins=10))
 
     if v in ("PRMSL", "MSLET", "PRES"):
