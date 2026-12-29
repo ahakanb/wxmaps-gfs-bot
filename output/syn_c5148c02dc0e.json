@@ -1,0 +1,16 @@
+{
+  "id": "syn_c5148c02dc0e",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "500mb Heights & Vorticity (North America) | 20261228 12Z +024h",
+  "card": 1,
+  "region": "sa",
+  "date": "20261228",
+  "run": "12",
+  "hour": 24,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-29T04:37:16Z",
+  "error": "",
+  "image": "output/syn_c5148c02dc0e.png"
+}
