@@ -1,5 +1,22 @@
 [
   {
+    "id": "syn_662260fbe9c0",
+    "type": "synoptic",
+    "card": 1,
+    "region": "sa",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "500mb Heights & Vorticity (North America) | 20261228 12Z +024h",
+    "date": "20261228",
+    "run": "12",
+    "hour": 72,
+    "image": "output/syn_662260fbe9c0.png",
+    "json": "output/syn_662260fbe9c0.json",
+    "custom_script": false,
+    "created_at": "2026-12-29T04:42:37Z"
+  },
+  {
     "id": "syn_482dfada7c76",
     "type": "synoptic",
     "card": 1,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_8b83631efd3a.json",
     "custom_script": true,
     "created_at": "2026-12-27T21:15:31Z"
-  },
-  {
-    "id": "wxm_9564e58614b3",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261227 12Z +006h",
-    "date": "20261227",
-    "run": "12",
-    "hour": 6,
-    "image": "output/wxm_9564e58614b3.png",
-    "json": "output/wxm_9564e58614b3.json",
-    "custom_script": true,
-    "created_at": "2026-12-27T21:13:41Z"
   }
 ]
