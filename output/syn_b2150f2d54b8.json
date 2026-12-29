@@ -1,0 +1,16 @@
+{
+  "id": "syn_b2150f2d54b8",
+  "status": "ok",
+  "type": "synoptic",
+  "title": "Cloud Cover / RH Layers (Europe) | 20261229 00Z +011h",
+  "card": 7,
+  "region": "euro",
+  "date": "20261229",
+  "run": "00",
+  "hour": 11,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-29T09:23:14Z",
+  "error": "",
+  "image": "output/syn_b2150f2d54b8.png"
+}

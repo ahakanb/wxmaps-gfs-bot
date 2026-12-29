@@ -1,5 +1,22 @@
 [
   {
+    "id": "syn_b2150f2d54b8",
+    "type": "synoptic",
+    "card": 7,
+    "region": "euro",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "Cloud Cover / RH Layers (Europe) | 20261229 00Z +011h",
+    "date": "20261229",
+    "run": "00",
+    "hour": 11,
+    "image": "output/syn_b2150f2d54b8.png",
+    "json": "output/syn_b2150f2d54b8.json",
+    "custom_script": false,
+    "created_at": "2026-12-29T09:23:14Z"
+  },
+  {
     "id": "syn_c5f2bfa5cf28",
     "type": "synoptic",
     "card": 1,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_37d633a29f0f.json",
     "custom_script": true,
     "created_at": "2026-12-27T21:55:44Z"
-  },
-  {
-    "id": "skw_71357a057447",
-    "type": "skewt",
-    "card": null,
-    "region": "",
-    "location": "Rivolto, Friuli Venezia Giulia, Italy",
-    "lat": 45.96,
-    "lon": 13.02,
-    "title": "Skew-T Sounding \u2014 Rivolto, Friuli Venezia Giulia, Italy | 20261227 12Z +000h",
-    "date": "20261227",
-    "run": "12",
-    "hour": 0,
-    "image": "output/skw_71357a057447.png",
-    "json": "output/skw_71357a057447.json",
-    "custom_script": false,
-    "created_at": "2026-12-27T21:33:22Z"
   }
 ]
