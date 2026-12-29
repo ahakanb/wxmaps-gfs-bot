@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_5b379759f979",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "wxmaps.net 20261229 06Z +270h",
+    "date": "20261229",
+    "run": "06",
+    "hour": 270,
+    "image": "output/wxm_5b379759f979.png",
+    "json": "output/wxm_5b379759f979.json",
+    "custom_script": true,
+    "created_at": "2026-12-29T20:43:06Z"
+  },
+  {
     "id": "wxm_08151d9e92c9",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_29f5ccdf2d83.json",
     "custom_script": false,
     "created_at": "2026-12-28T13:29:00Z"
-  },
-  {
-    "id": "wxm_cc6a31c89e8d",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "Column TOZNE - GFS 20261228 06Z +024h",
-    "date": "20261228",
-    "run": "06",
-    "hour": 24,
-    "image": "output/wxm_cc6a31c89e8d.png",
-    "json": "output/wxm_cc6a31c89e8d.json",
-    "custom_script": false,
-    "created_at": "2026-12-28T13:27:36Z"
   }
 ]
