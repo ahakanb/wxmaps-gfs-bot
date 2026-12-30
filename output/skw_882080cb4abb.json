@@ -1,0 +1,24 @@
+{
+  "id": "skw_882080cb4abb",
+  "status": "ok",
+  "type": "skewt",
+  "title": "Skew-T Sounding \u2014 King Shaka International Airport, KwaZulu-Natal, South Africa | 20261230 12Z +012h",
+  "location": "King Shaka International Airport, KwaZulu-Natal, South Africa",
+  "lat": -29.61,
+  "lon": 31.12,
+  "date": "20261230",
+  "run": "12",
+  "hour": 12,
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-30T19:21:06Z",
+  "error": "",
+  "image": "output/skw_882080cb4abb.png",
+  "summary": {
+    "SurfacePressure": "968 hPa",
+    "SBCAPE": "5 J/kg",
+    "MLCAPE": "447 J/kg",
+    "LCL": "948 hPa",
+    "PWAT": "47.6 mm"
+  }
+}
