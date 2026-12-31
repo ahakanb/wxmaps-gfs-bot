@@ -1,5 +1,22 @@
 [
   {
+    "id": "skw_b6eca4f51b09",
+    "type": "skewt",
+    "card": null,
+    "region": "",
+    "location": "Munich, Germany",
+    "lat": 48.14,
+    "lon": 11.58,
+    "title": "Skew-T Sounding \u2014 Munich, Germany | 20261231 06Z +024h",
+    "date": "20261231",
+    "run": "06",
+    "hour": 24,
+    "image": "output/skw_b6eca4f51b09.png",
+    "json": "output/skw_b6eca4f51b09.json",
+    "custom_script": false,
+    "created_at": "2026-12-31T12:04:53Z"
+  },
+  {
     "id": "wxm_10df5e06f2a9",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_24cce7582a5d.json",
     "custom_script": true,
     "created_at": "2026-12-28T19:38:03Z"
-  },
-  {
-    "id": "wxm_a4e7650bb533",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261228 12Z +288h",
-    "date": "20261228",
-    "run": "12",
-    "hour": 288,
-    "image": "output/wxm_a4e7650bb533.png",
-    "json": "output/wxm_a4e7650bb533.json",
-    "custom_script": true,
-    "created_at": "2026-12-28T19:35:31Z"
   }
 ]
