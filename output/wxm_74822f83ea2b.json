@@ -1,0 +1,39 @@
+{
+  "id": "wxm_74822f83ea2b",
+  "status": "ok",
+  "title": "MSL Mean Sea Level Pressure - GFS 20261231 00Z +024h",
+  "date": "20261231",
+  "run": "00",
+  "hour": 24,
+  "valid_time": "2027-01-01T00:00:00Z",
+  "domain": {
+    "lat_min": -56.0,
+    "lat_max": 14.0,
+    "lon_min": -85.0,
+    "lon_max": -32.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-31T09:44:42Z",
+  "point": null,
+  "stats": {
+    "min": 974.83,
+    "max": 1033.58,
+    "mean": 1012.06,
+    "unit": "hPa"
+  },
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.78 10.42 1.38 7.52'\n'set xlint 10'\n'set ylint 10'\n'set xlopts 90 4 0.105'\n'set ylopts 90 4 0.105'\n'set gxout shaded'\n'set rgb 20  82  18 138'\n'set rgb 21  54  48 196'\n'set rgb 22  32 110 230'\n'set rgb 23  96 178 250'\n'set rgb 24 178 224 254'\n'set rgb 25 240 248 242'\n'set rgb 26 254 242 188'\n'set rgb 27 254 198 102'\n'set rgb 28 244 134  52'\n'set rgb 29 212  62  36'\n'set rgb 30 150  18  32'\n'set clevs 978 984 990 996 1002 1008 1014 1020 1026 1032'\n'set ccols 20 21 22 23 24 25 26 27 28 29 30'\n'd PRMSL_msl / 100.0'\n'run cbarn.gs hPa'\n'set gxout contour'\n'set cint 4'\n'set ccolor 90'\n'set cthick 4'\n'set clopts 90 4 0.095'\n'set clab masked'\n'd PRMSL_msl / 100.0'\n'set string 90 c 6 0'\n'set strsiz 0.175 0.195'\n'draw string 5.60 8.12 MSL Mean Sea Level Pressure [hPa]'\n'set string 91 c 4 0'\n'set strsiz 0.090 0.102'\n'draw string 5.60 7.78 GFS 0.25 | Init: 2026-12-31 00Z | Valid: Fri 2027-01-01 00Z (+024h) | Min: 974.8 / Max: 1033.6 hPa'",
+  "error": "",
+  "units": {
+    "PRMSL_msl": "hPa"
+  },
+  "grib_meta": {
+    "PRMSL_msl": {
+      "step_range": "24",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_74822f83ea2b.png"
+}
