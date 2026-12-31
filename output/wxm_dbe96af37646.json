@@ -1,0 +1,23 @@
+{
+  "id": "wxm_dbe96af37646",
+  "status": "error",
+  "title": "wxmaps.net 20261231 00Z +024h",
+  "date": "20261231",
+  "run": "00",
+  "hour": 24,
+  "valid_time": "2027-01-01T00:00:00Z",
+  "domain": {
+    "lat_min": 38.0,
+    "lat_max": 23.0,
+    "lon_min": -15.0,
+    "lon_max": 45.0
+  },
+  "public": true,
+  "custom_script": false,
+  "created_at": "2026-12-31T10:31:53Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "",
+  "script_body": "",
+  "error": "NOAA NOMADS returned HTTP 500 for HGT at 0c (20261231 00Z +024h)."
+}
