@@ -1,0 +1,220 @@
+{
+  "id": "wxm_f0c029cd2c75",
+  "status": "ok",
+  "title": "wxmaps.net 20261231 12Z +138h",
+  "date": "20261231",
+  "run": "12",
+  "hour": 138,
+  "valid_time": "2027-01-06T06:00:00Z",
+  "domain": {
+    "lat_min": 34.0,
+    "lat_max": 42.0,
+    "lon_min": 19.0,
+    "lon_max": 29.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2026-12-31T17:59:10Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "Grid Analysis and Display System (GrADS) Version 2.2.1\nCopyright (C) 1988-2018 by George Mason University\nGrADS comes with ABSOLUTELY NO WARRANTY\nSee file COPYRIGHT for more information\n\nConfig: v2.2.1 little-endian readline grib2 netcdf hdf4-sds hdf5 opendap-grids,stn geotiff shapefile\nIssue 'q config' and 'q gxconfig' commands for more detailed configuration information\nGX Package Initialization: Size = 11 8.5 \nRunning in Batch mode\nAll files closed; all defined objects released;\nAll GrADS attributes have been reinitialized\nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set mpdset hires'\n'set map 1 1 6'\n'set csmooth on'\n\n'set lon 19.00 29.00'\n'set lat 34.00 42.00'\n\n'define t2m = TMP_2m - 273.15'\n'define t975 = TMP_975mb - 273.15'\n'define t950 = TMP_950mb - 273.15'\n'define t925 = TMP_925mb - 273.15'\n'define t900 = TMP_900mb - 273.15'\n'define t850 = TMP_850mb - 273.15'\n'define t800 = TMP_800mb - 273.15'\n'define t750 = TMP_750mb - 273.15'\n'define t700 = TMP_700mb - 273.15'\n\n'define z975 = HGT_975mb'\n'define z950 = HGT_950mb'\n'define z925 = HGT_925mb'\n'define z900 = HGT_900mb'\n'define z850 = HGT_850mb'\n'define z800 = HGT_800mb'\n'define z750 = HGT_750mb'\n'define z700 = HGT_700mb'\n'define z1000 = HGT_1000mb'\n'define psfc = PRES_sfc / 100.0'\n\n* 1. ISO 0\u00b0C (Freezing Level h0) \u03bc\u03b5 \u03c0\u03c1\u03b1\u03b3\u03bc\u03b1\u03c4\u03b9\u03ba\u03cc HGT_sfc (\u03af\u03b4\u03b9\u03bf \u03bc\u03b5 Meteociel)\n'define zsfc = HGT_sfc'\n'define h1 = zsfc + ((z975 - zsfc) * (t2m / (t2m - t975)))'\n'define h2 = z975 + ((z950 - z975) * (t975 / (t975 - t950)))'\n'define h3 = z950 + ((z925 - z950) * (t950 / (t950 - t925)))'\n'define h4 = z925 + ((z900 - z925) * (t925 / (t925 - t900)))'\n'define h5 = z900 + ((z850 - z900) * (t900 / (t900 - t850)))'\n'define h6 = z850 + ((z800 - z850) * (t850 / (t850 - t800)))'\n'define h7 = z800 + ((z750 - z800) * (t800 / (t800 - t750)))'\n'define h8 = z750 + ((z700 - z750) * (t750 / (t750 - t700)))'\n\n'define m1 = const(maskout(h1, -t975), 0, -u)'\n'define m2 = const(maskout(const(maskout(h2, t975), 0, -u), -t950), 0, -u)'\n'define m3 = const(maskout(const(maskout(h3, t950), 0, -u), -t925), 0, -u)'\n'define m4 = const(maskout(const(maskout(h4, t925), 0, -u), -t900), 0, -u)'\n'define m5 = const(maskout(const(maskout(h5, t900), 0, -u), -t850), 0, -u)'\n'define m6 = const(maskout(const(maskout(h6, t850), 0, -u), -t800), 0, -u)'\n'define m7 = const(maskout(const(maskout(h7, t800), 0, -u), -t750), 0, -u)'\n'define m8 = const(maskout(h8, t750), 0, -u)'\n\n'define lowz = m1 + m2 + m3 + m4'\n'define highz = m5 + m6 + m7 + m8'\n'define h0 = lowz + const(maskout(highz, -lowz), 0, -u)'\n'define h0 = const(maskout(h0, h0), 0, -u)'\n\n* 2. Wet-Bulb Zero (wb0)\n'define zsfclow = const(maskout(z1000 + ((z925 - z1000) / 75.0) * (1000.0 - psfc), z1000 + ((z925 - z1000) / 75.0) * (1000.0 - psfc)), 0, -u)'\n\n'define tw2m = t2m - ((100.0 - RH_2m) / 5.0) * (0.28 + 0.012 * t2m)'\n'define tw975 = t975 - ((100.0 - RH_975mb) / 5.0) * (0.28 + 0.012 * t975)'\n'define tw950 = t950 - ((100.0 - RH_950mb) / 5.0) * (0.28 + 0.012 * t950)'\n'define tw925 = t925 - ((100.0 - RH_925mb) / 5.0) * (0.28 + 0.012 * t925)'\n'define tw900 = t900 - ((100.0 - RH_900mb) / 5.0) * (0.28 + 0.012 * t900)'\n'define tw850 = t850 - ((100.0 - RH_850mb) / 5.0) * (0.28 + 0.012 * t850)'\n'define tw800 = t800 - ((100.0 - RH_800mb) / 5.0) * (0.28 + 0.012 * t800)'\n'define tw750 = t750 - ((100.0 - RH_750mb) / 5.0) * (0.28 + 0.012 * t750)'\n'define tw700 = t700 - ((100.0 - RH_700mb) / 5.0) * (0.28 + 0.012 * t700)'\n\n'define w1 = zsfclow + ((z975 - zsfclow) * (tw2m / (tw2m - tw975)))'\n'define w2 = z975 + ((z950 - z975) * (tw975 / (tw975 - tw950)))'\n'define w3 = z950 + ((z925 - z950) * (tw950 / (tw950 - tw925)))'\n'define w4 = z925 + ((z900 - z925) * (tw925 / (tw925 - tw900)))'\n'define w5 = z900 + ((z850 - z900) * (tw900 / (tw900 - tw850)))'\n'define w6 = z850 + ((z800 - z850) * (tw850 / (tw850 - tw800)))'\n'define w7 = z800 + ((z750 - z800) * (tw800 / (tw800 - tw750)))'\n'define w8 = z750 + ((z700 - z750) * (tw750 / (tw750 - tw700)))'\n\n'define mw1 = const(maskout(w1, -tw975), 0, -u)'\n'define mw2 = const(maskout(const(maskout(w2, tw975), 0, -u), -tw950), 0, -u)'\n'define mw3 = const(maskout(const(maskout(w3, tw950), 0, -u), -tw925), 0, -u)'\n'define mw4 = const(maskout(const(maskout(w4, tw925), 0, -u), -tw900), 0, -u)'\n'define mw5 = const(maskout(const(maskout(w5, tw900), 0, -u), -tw850), 0, -u)'\n'define mw6 = const(maskout(const(maskout(w6, tw850), 0, -u), -tw800), 0, -u)'\n'define mw7 = const(maskout(const(maskout(w7, tw800), 0, -u), -tw750), 0, -u)'\n'define mw8 = const(maskout(w8, tw750), 0, -u)'\n\n'define lowwb = mw1 + mw2 + mw3 + mw4'\n'define highwb = mw5 + mw6 + mw7 + mw8'\n'define wb0 = lowwb + const(maskout(highwb, -lowwb), 0, -u)'\n'define wb0 = smth9(const(maskout(wb0, wb0), 0, -u))'\n\n* 3. Snow Level & \u03a0\u03ac\u03c7\u03bf\u03c2 500/1000hPa (dam) + \u0395\u03bd\u03c3\u03c9\u03bc\u03ac\u03c4\u03c9\u03c3\u03b7 CSNOW_sfc (\u03cc\u03c0\u03c9\u03c2 Meteociel)\n'define thk = (HGT_500mb - HGT_1000mb) / 10.0'\n'define dyn = const(maskout((535.0 - thk) * 25.0, 535.0 - thk), 0, -u)'\n'define pcp = PRATE_sfc * 3600'\n\n'define drop = const(maskout(120.0 + dyn + (pcp * 150.0), 3.0 - t850), 0, -u)'\n'define snowraw = wb0 - drop'\n'define snowraw = const(maskout(snowraw, snowraw), 0, -u)'\n\n* \u038c\u03c0\u03bf\u03c5 \u03c4\u03bf GFS \u03b4\u03af\u03bd\u03b5\u03b9 \u03c7\u03b9\u03cc\u03bd\u03b9 \u03c3\u03c4\u03b7\u03bd \u03b5\u03c0\u03b9\u03c6\u03ac\u03bd\u03b5\u03b9\u03b1 (CSNOW_sfc = 1), \u03c4\u03bf Snow Level \u03b3\u03af\u03bd\u03b5\u03c4\u03b1\u03b9 0m (\u03bc\u03c9\u03b2)\n'define snowlvl = const(maskout(snowraw, 0.5 - CSNOW_sfc), 0, -u)'\n\n* \u0396\u03bf\u03c5\u03bc \u0391\u03c4\u03c4\u03b9\u03ba\u03ae - \u03a3\u03c4\u03b5\u03c1\u03b5\u03ac - \u0391\u03bd\u03b1\u03c4\u03bf\u03bb\u03b9\u03ba\u03ae \u03a0\u03b5\u03bb\u03bf\u03c0\u03cc\u03bd\u03bd\u03b7\u03c3\u03bf\u03c2\n'set lon 22.00 24.80'\n'set lat 36.50 38.80'\n\n'set gxout shaded'\n'set csmooth on'\n'set clevs 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1600 1800 2000'\n'set ccols 14 4 11 5 13 3 10 7 12 8 2 6 9 15 0 1 1 1'\n'd snowlvl'\n'run cbarn.gs m'\n\n* \u03a0\u03c1\u03ac\u03c3\u03b9\u03bd\u03b5\u03c2 \u03b3\u03c1\u03b1\u03bc\u03bc\u03ad\u03c2: Snow Level \u03b1\u03bd\u03ac 100\u03bc\n'set gxout contour'\n'set ccols 3'\n'set ccolor 3'\n'set cstyle 1'\n'set cthick 6'\n'set clab forced'\n'set clopts 3 6 0.10'\n'set cint 100'\n'd snowlvl'\n\n* \u039c\u03b1\u03cd\u03c1\u03b5\u03c2 \u03b4\u03b9\u03b1\u03ba\u03b5\u03ba\u03bf\u03bc\u03bc\u03ad\u03bd\u03b5\u03c2 \u03b3\u03c1\u03b1\u03bc\u03bc\u03ad\u03c2: ISO 0\u00b0C (h0) \u03b1\u03bd\u03ac 100\u03bc (\u03cc\u03c0\u03c9\u03c2 Meteociel)\n'set gxout contour'\n'set ccols 1'\n'set ccolor 1'\n'set cstyle 2'\n'set cthick 4'\n'set cterp off'\n'set clab forced'\n'set clopts 1 4 0.08'\n'set cint 100'\n'd h0'\n\n* \u03a0\u03b1\u03c7\u03b9\u03ac \u03b3\u03ba\u03c1\u03b9 \u03b3\u03c1\u03b1\u03bc\u03bc\u03ae: \u03a0\u03ac\u03c7\u03bf\u03c2 528 dam (\u03cc\u03c0\u03c9\u03c2 Meteociel)\n'set gxout contour'\n'set ccols 15'\n'set ccolor 15'\n'set cstyle 1'\n'set cthick 8'\n'set clab forced'\n'set clopts 15 6 0.10'\n'set clevs 528'\n'd thk'\n\n'draw title Attica - Peloponnese | Snow Lvl, ISO 0C & 528 dam'\n\n* \u03a0\u03cc\u03bb\u03b5\u03b9\u03c2 \u03b5\u03bd\u03c4\u03cc\u03c2 \u03b6\u03bf\u03c5\u03bc\n'q w2xy 23.727 37.983'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 l 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x+0.05' 'y-0.03' Athens'\n\n'q w2xy 23.79612 38.07104'\nx3 = subwrd(result, 3)\ny3 = subwrd(result, 6)\n'set line 2 1 6'\n'draw mark 3 'x3' 'y3' 0.11'\n'set string 2 r 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x3-0.08' 'y3+0.03' Home'\n\n'q w2xy 23.9619 38.1533'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 l 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x+0.05' 'y+0.03' Marathonas'\n\n'q w2xy 23.5950 38.4625'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 l 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x+0.05' 'y+0.03' Chalkida'\n\n'q w2xy 23.3180 38.3242'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 r 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x-0.06' 'y' Thiva'\n\n'q w2xy 22.3726 37.5101'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 l 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x+0.05' 'y' Tripoli'",
+  "error": "",
+  "units": {
+    "CSNOW_sfc": "0/1",
+    "HGT_1000mb": "gpm",
+    "HGT_500mb": "gpm",
+    "HGT_700mb": "gpm",
+    "HGT_750mb": "gpm",
+    "HGT_800mb": "gpm",
+    "HGT_850mb": "gpm",
+    "HGT_900mb": "gpm",
+    "HGT_925mb": "gpm",
+    "HGT_950mb": "gpm",
+    "HGT_975mb": "gpm",
+    "HGT_sfc": "gpm",
+    "PRATE_sfc": "mm/h",
+    "PRES_sfc": "hPa",
+    "RH_2m": "%",
+    "RH_700mb": "%",
+    "RH_750mb": "%",
+    "RH_800mb": "%",
+    "RH_850mb": "%",
+    "RH_900mb": "%",
+    "RH_925mb": "%",
+    "RH_950mb": "%",
+    "RH_975mb": "%",
+    "TMP_2m": "deg C",
+    "TMP_700mb": "deg C",
+    "TMP_750mb": "deg C",
+    "TMP_800mb": "deg C",
+    "TMP_850mb": "deg C",
+    "TMP_900mb": "deg C",
+    "TMP_925mb": "deg C",
+    "TMP_950mb": "deg C",
+    "TMP_975mb": "deg C"
+  },
+  "grib_meta": {
+    "CSNOW_sfc": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_1000mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_500mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_700mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_750mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_800mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_850mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_900mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_925mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_950mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_975mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_sfc": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRATE_sfc": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRES_sfc": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_2m": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_700mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_750mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_800mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_850mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_900mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_925mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_950mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_975mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_2m": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_700mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_750mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_800mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_850mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_900mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_925mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_950mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_975mb": {
+      "step_range": "138",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_f0c029cd2c75.png"
+}
