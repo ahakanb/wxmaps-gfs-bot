@@ -1,5 +1,22 @@
 [
   {
+    "id": "skw_11a33869f966",
+    "type": "skewt",
+    "card": null,
+    "region": "",
+    "location": "San Diego, California, United States",
+    "lat": 32.72,
+    "lon": -117.16,
+    "title": "Skew-T Sounding \u2014 King Shaka International Airport, KwaZulu-Natal, South Africa | 20261230 12Z +012h",
+    "date": "20261230",
+    "run": "12",
+    "hour": 12,
+    "image": "output/skw_11a33869f966.png",
+    "json": "output/skw_11a33869f966.json",
+    "custom_script": false,
+    "created_at": "2026-12-31T03:41:42Z"
+  },
+  {
     "id": "wxm_44d6320275f3",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_c153eaf8228d.json",
     "custom_script": true,
     "created_at": "2026-12-28T18:25:16Z"
-  },
-  {
-    "id": "wxm_aa37128c1196",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "700 hPa Vertical Velocity (Omega) - GFS 20261228 12Z +024h",
-    "date": "20261228",
-    "run": "12",
-    "hour": 24,
-    "image": "output/wxm_aa37128c1196.png",
-    "json": "output/wxm_aa37128c1196.json",
-    "custom_script": false,
-    "created_at": "2026-12-28T16:50:27Z"
   }
 ]
