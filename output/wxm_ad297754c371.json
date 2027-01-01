@@ -1,0 +1,232 @@
+{
+  "id": "wxm_ad297754c371",
+  "status": "ok",
+  "title": "wxmaps.net 20270101 12Z +116h",
+  "date": "20270101",
+  "run": "12",
+  "hour": 116,
+  "valid_time": "2027-01-06T08:00:00Z",
+  "domain": {
+    "lat_min": 34.0,
+    "lat_max": 42.0,
+    "lon_min": 19.0,
+    "lon_max": 29.0
+  },
+  "public": true,
+  "custom_script": true,
+  "created_at": "2027-01-01T18:46:39Z",
+  "point": null,
+  "stats": null,
+  "grads_log": "nvalid Operand \n  'wb0' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'wb0' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'wb0' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'wb0' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'wb0' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'wb0' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nError from CONST:  2nd argument must be a constant\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nDEFINE error: Failed to find '=' after parsing the defined variable name \n              The name may be too long or contain non-alphanumeric characters \nDEFINE error: Failed to find '=' after parsing the defined variable name \n              The name may be too long or contain non-alphanumeric characters \nDEFINE error: Failed to find '=' after parsing the defined variable name \n              The name may be too long or contain non-alphanumeric characters \nDEFINE error: Failed to find '=' after parsing the defined variable name \n              The name may be too long or contain non-alphanumeric characters \nDEFINE error: Failed to find '=' after parsing the defined variable name \n              The name may be too long or contain non-alphanumeric characters \nDEFINE error: Failed to find '=' after parsing the defined variable name \n              The name may be too long or contain non-alphanumeric characters \nSyntax Error:  Invalid Operand \n  'wb0' not a variable or function name\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'snowlvl' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'snowlvl' not a variable or function name\nOperation Error:  Error from maskout function\nOperation Error:  Error from const function\n  Error ocurred at column 1\nDEFINE error:  Invalid expression. \nSyntax Error:  Invalid Operand \n  'snowlvl' not a variable or function name\n  Error ocurred at column 1\nDISPLAY error:  Invalid expression \n  Expression = snowlvl\nSyntax Error:  Invalid Operand \n  'snowlvl' not a variable or function name\n  Error ocurred at column 1\nDISPLAY error:  Invalid expression \n  Expression = snowlvl\nGX Package Terminated",
+  "script_body": "'set parea 0.85 10.35 1.32 7.78'\n'set mpdset hires'\n'set map 1 1 6'\n'set csmooth on'\n\n'set lon 19.00 29.00'\n'set lat 34.00 42.00'\n\n'define t2m = TMP_2m - 273.15'\n'define t975 = TMP_975mb - 273.15'\n'define t950 = TMP_950mb - 273.15'\n'define t925 = TMP_925mb - 273.15'\n'define t900 = TMP_900mb - 273.15'\n'define t850 = TMP_850mb - 273.15'\n'define t800 = TMP_800mb - 273.15'\n'define t750 = TMP_750mb - 273.15'\n'define t700 = TMP_700mb - 273.15'\n\n'define z975 = HGT_975mb'\n'define z950 = HGT_950mb'\n'define z925 = HGT_925mb'\n'define z900 = HGT_900mb'\n'define z850 = HGT_850mb'\n'define z800 = HGT_800mb'\n'define z750 = HGT_750mb'\n'define z700 = HGT_700mb'\n'define z1000 = HGT_1000mb'\n'define psfc = PRES_sfc / 100.0'\n\n* 1. ISO 0C (Freezing Level h0) - \u0391\u03bc\u03b5\u03c4\u03ac\u03b2\u03bb\u03b7\u03c4\u03bf\n'define zsfc = const(HGT_sfc, 0, -u)'\n'define h1 = zsfc + ((z975 - zsfc) * (t2m / (t2m - t975)))'\n'define h2 = z975 + ((z950 - z975) * (t975 / (t975 - t950)))'\n'define h3 = z950 + ((z925 - z950) * (t950 / (t950 - t925)))'\n'define h4 = z925 + ((z900 - z925) * (t925 / (t925 - t900)))'\n'define h5 = z900 + ((z850 - z900) * (t900 / (t900 - t850)))'\n'define h6 = z850 + ((z800 - z850) * (t850 / (t850 - t800)))'\n'define h7 = z800 + ((z750 - z800) * (t800 / (t800 - t750)))'\n'define h8 = z750 + ((z700 - z750) * (t750 / (t750 - t700)))'\n\n'define m1 = const(maskout(h1, -t975), 0, -u)'\n'define m2 = const(maskout(const(maskout(h2, t975), 0, -u), -t950), 0, -u)'\n'define m3 = const(maskout(const(maskout(h3, t950), 0, -u), -t925), 0, -u)'\n'define m4 = const(maskout(const(maskout(h4, t925), 0, -u), -t900), 0, -u)'\n'define m5 = const(maskout(const(maskout(h5, t900), 0, -u), -t850), 0, -u)'\n'define m6 = const(maskout(const(maskout(h6, t850), 0, -u), -t800), 0, -u)'\n'define m7 = const(maskout(const(maskout(h7, t800), 0, -u), -t750), 0, -u)'\n'define m8 = const(maskout(h8, t750), 0, -u)'\n\n'define lowz = m1 + m2 + m3 + m4'\n'define highz = m5 + m6 + m7 + m8'\n'define h0 = lowz + const(maskout(highz, -lowz), 0, -u)'\n'define h0 = const(maskout(h0, h0), 0, -u)'\n\n* 2. Wet-Bulb Zero (wb0) - \u0391\u03ba\u03c1\u03b9\u03b2\u03ae\u03c2 \u0398\u03b5\u03c1\u03bc\u03bf\u03b4\u03c5\u03bd\u03b1\u03bc\u03b9\u03ba\u03ae \u0395\u03be\u03af\u03c3\u03c9\u03c3\u03b7 Stull (2011)\n'define rh2 = const(RH_2m, 75, -u)'\n'define rh950 = const(RH_950mb, rh2, -u)'\n'define rh900 = const(RH_900mb, rh950, -u)'\n'define rh850 = const(RH_850mb, rh900, -u)'\n'define rh800 = const(RH_800mb, rh850, -u)'\n'define rh700 = const(RH_700mb, rh800, -u)'\n\n'define rh975 = const(RH_975mb, (rh2 + rh950)/2.0, -u)'\n'define rh925 = const(RH_925mb, (rh950 + rh900)/2.0, -u)'\n'define rh750 = const(RH_750mb, (rh800 + rh700)/2.0, -u)'\n\n'define tw2m = t2m*atan(0.151977*sqrt(rh2+8.313659)) + atan(t2m+rh2) - atan(rh2-1.676331) + 0.00391838*pow(rh2,1.5)*atan(0.023101*rh2) - 4.686035'\n'define tw975 = t975*atan(0.151977*sqrt(rh975+8.313659)) + atan(t975+rh975) - atan(rh975-1.676331) + 0.00391838*pow(rh975,1.5)*atan(0.023101*rh975) - 4.686035'\n'define tw950 = t950*atan(0.151977*sqrt(rh950+8.313659)) + atan(t950+rh950) - atan(rh950-1.676331) + 0.00391838*pow(rh950,1.5)*atan(0.023101*rh950) - 4.686035'\n'define tw925 = t925*atan(0.151977*sqrt(rh925+8.313659)) + atan(t925+rh925) - atan(rh925-1.676331) + 0.00391838*pow(rh925,1.5)*atan(0.023101*rh925) - 4.686035'\n'define tw900 = t900*atan(0.151977*sqrt(rh900+8.313659)) + atan(t900+rh900) - atan(rh900-1.676331) + 0.00391838*pow(rh900,1.5)*atan(0.023101*rh900) - 4.686035'\n'define tw850 = t850*atan(0.151977*sqrt(rh850+8.313659)) + atan(t850+rh850) - atan(rh850-1.676331) + 0.00391838*pow(rh850,1.5)*atan(0.023101*rh850) - 4.686035'\n'define tw800 = t800*atan(0.151977*sqrt(rh800+8.313659)) + atan(t800+rh800) - atan(rh800-1.676331) + 0.00391838*pow(rh800,1.5)*atan(0.023101*rh800) - 4.686035'\n'define tw750 = t750*atan(0.151977*sqrt(rh750+8.313659)) + atan(t750+rh750) - atan(rh750-1.676331) + 0.00391838*pow(rh750,1.5)*atan(0.023101*rh750) - 4.686035'\n'define tw700 = t700*atan(0.151977*sqrt(rh700+8.313659)) + atan(t700+rh700) - atan(rh700-1.676331) + 0.00391838*pow(rh700,1.5)*atan(0.023101*rh700) - 4.686035'\n\n'define ws1 = zsfc + ((z975 - zsfc) * (tw2m / (tw2m - tw975)))'\n'define ws2 = zsfc + ((z950 - zsfc) * (tw2m / (tw2m - tw950)))'\n'define ws3 = zsfc + ((z925 - zsfc) * (tw2m / (tw2m - tw925)))'\n'define ws4 = zsfc + ((z900 - zsfc) * (tw2m / (tw2m - tw900)))'\n'define ws5 = zsfc + ((z850 - zsfc) * (tw2m / (tw2m - tw850)))'\n\n'define mws1 = const(maskout(maskout(maskout(ws1, psfc - 975), tw2m), -tw975), 0, -u)'\n'define mws2 = const(maskout(maskout(maskout(maskout(ws2, 975 - psfc), psfc - 950), tw2m), -tw950), 0, -u)'\n'define mws3 = const(maskout(maskout(maskout(maskout(ws3, 950 - psfc), psfc - 925), tw2m), -tw925), 0, -u)'\n'define mws4 = const(maskout(maskout(maskout(maskout(ws4, 925 - psfc), psfc - 900), tw2m), -tw900), 0, -u)'\n'define mws5 = const(maskout(maskout(maskout(maskout(ws5, 900 - psfc), psfc - 850), tw2m), -tw850), 0, -u)'\n\n'define w2 = z975 + ((z950 - z975) * (tw975 / (tw975 - tw950)))'\n'define w3 = z950 + ((z925 - z950) * (tw950 / (tw950 - tw925)))'\n'define w4 = z925 + ((z900 - z925) * (tw925 / (tw925 - tw900)))'\n'define w5 = z900 + ((z850 - z900) * (tw900 / (tw900 - tw850)))'\n'define w6 = z850 + ((z800 - z850) * (tw850 / (tw850 - tw800)))'\n'define w7 = z800 + ((z750 - z800) * (tw800 / (tw800 - tw750)))'\n'define w8 = z750 + ((z700 - z750) * (tw750 / (tw750 - tw700)))'\n\n'define mw2 = const(maskout(maskout(maskout(w2, psfc - 975), tw975), -tw950), 0, -u)'\n'define mw3 = const(maskout(maskout(maskout(w3, psfc - 950), tw950), -tw925), 0, -u)'\n'define mw4 = const(maskout(maskout(maskout(w4, psfc - 925), tw925), -tw900), 0, -u)'\n'define mw5 = const(maskout(maskout(maskout(w5, psfc - 900), tw900), -tw850), 0, -u)'\n'define mw6 = const(maskout(maskout(maskout(w6, psfc - 850), tw850), -tw800), 0, -u)'\n'define mw7 = const(maskout(maskout(maskout(w7, psfc - 800), tw800), -tw750), 0, -u)'\n'define mw8 = const(maskout(maskout(maskout(w8, psfc - 750), tw750), -tw700), 0, -u)'\n\n'define wb0 = mws1 + mws2 + mws3 + mws4 + mws5'\n'define wb0 = wb0 + const(maskout(mw2, -wb0), 0, -u)'\n'define wb0 = wb0 + const(maskout(mw3, -wb0), 0, -u)'\n'define wb0 = wb0 + const(maskout(mw4, -wb0), 0, -u)'\n'define wb0 = wb0 + const(maskout(mw5, -wb0), 0, -u)'\n'define wb0 = wb0 + const(maskout(mw6, -wb0), 0, -u)'\n'define wb0 = wb0 + const(maskout(mw7, -wb0), 0, -u)'\n'define wb0 = wb0 + const(maskout(mw8, -wb0), 0, -u)'\n'define wb0 = const(maskout(wb0, wb0), 0, -u)'\n\n'define wb0 = const(maskout(wb0, h0 - wb0), 0, -u) + const(maskout(h0, wb0 - h0), 0, -u)'\n\n* 3. Physical Snow Level (\u03a1\u03b1\u03b3\u03b4\u03b1\u03b9\u03cc\u03c4\u03b7\u03c4\u03b1, Dew Point, \u0386\u03bd\u03b5\u03bc\u03bf\u03c2, \u03a0\u03ac\u03c7\u03bf\u03c2 dam)\n'define thk = (HGT_500mb - HGT_1000mb) / 10.0'\n'define pcp = PRATE_sfc * 3600.0'\n\n'define td2m = const(DPT_2m - 273.15, t2m - ((100.0 - rh2) / 5.0), -u)'\n\n'define drop_pcp = 120.0 + (pcp * 45.0)'\n'define drop_pcp = const(maskout(drop_pcp, 400.0 - drop_pcp), 0, -u) + const(maskout(400.0 + 0*drop_pcp, drop_pcp - 400.0), 0, -u)'\n\n'define drop_td = -30.0 * td2m'\n\n'define wspd10 = mag(UGRD_10m, VGRD_10m)'\n'define wind_pen = const(maskout((wspd10 - 5.0) * 8.0, wspd10 - 5.0), 0, -u)'\n\n'define thk_adj = (528.0 - thk) * 15.0'\n\n'define total_drop = drop_pcp + drop_td + thk_adj - wind_pen'\n'define snowlvl = wb0 - total_drop'\n\n'define snowlvl = const(maskout(snowlvl, snowlvl), 0, -u)'\n'define snowlvl = const(maskout(snowlvl, h0 - snowlvl), 0, -u) + const(maskout(h0, snowlvl - h0), 0, -u)'\n\n* Zoom Attica - Peloponnese\n'set lon 22.00 24.80'\n'set lat 36.50 38.80'\n\n'set gxout shaded'\n'set csmooth on'\n'set clevs 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1600 1800 2000'\n'set ccols 14 4 11 5 13 3 10 7 12 8 2 6 9 15 0 1 1 1'\n'd snowlvl'\n'run cbarn.gs m'\n\n* Green contours: Snow Level\n'set gxout contour'\n'set ccols 3'\n'set ccolor 3'\n'set cstyle 1'\n'set cthick 6'\n'set clab forced'\n'set clopts 3 6 0.10'\n'set cint 100'\n'd snowlvl'\n\n* Black dashed contours: ISO 0C\n'set gxout contour'\n'set ccols 1'\n'set ccolor 1'\n'set cstyle 2'\n'set cthick 4'\n'set cterp off'\n'set clab forced'\n'set clopts 1 4 0.08'\n'set cint 100'\n'd h0'\n\n* Grey thick contour: 528 dam\n'set gxout contour'\n'set ccols 15'\n'set ccolor 15'\n'set cstyle 1'\n'set cthick 8'\n'set clab forced'\n'set clopts 15 6 0.10'\n'set clevs 528'\n'd thk'\n\n'draw title Attica - Peloponnese | Snow Lvl, ISO 0C & 528 dam'\n\n* Cities\n'q w2xy 23.727 37.983'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 l 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x+0.05' 'y-0.03' Athens'\n\n'q w2xy 23.79612 38.07104'\nx3 = subwrd(result, 3)\ny3 = subwrd(result, 6)\n'set line 2 1 6'\n'draw mark 3 'x3' 'y3' 0.11'\n'set string 2 r 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x3-0.08' 'y3+0.03' Home'\n\n'q w2xy 23.9619 38.1533'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 l 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x+0.05' 'y+0.03' Marathonas'\n\n'q w2xy 23.5950 38.4625'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 l 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x+0.05' 'y+0.03' Chalkida'\n\n'q w2xy 23.3180 38.3242'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 r 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x-0.06' 'y' Thiva'\n\n'q w2xy 22.3726 37.5101'\nx = subwrd(result, 3)\ny = subwrd(result, 6)\n'set line 1 1 6'\n'draw mark 3 'x' 'y' 0.10'\n'set string 1 l 5 0'\n'set strsiz 0.10 0.10'\n'draw string 'x+0.05' 'y' Tripoli'",
+  "error": "",
+  "units": {
+    "DPT_2m": "deg C",
+    "HGT_1000mb": "gpm",
+    "HGT_500mb": "gpm",
+    "HGT_700mb": "gpm",
+    "HGT_750mb": "gpm",
+    "HGT_800mb": "gpm",
+    "HGT_850mb": "gpm",
+    "HGT_900mb": "gpm",
+    "HGT_925mb": "gpm",
+    "HGT_950mb": "gpm",
+    "HGT_975mb": "gpm",
+    "HGT_sfc": "gpm",
+    "PRATE_sfc": "mm/h",
+    "PRES_sfc": "hPa",
+    "RH_2m": "%",
+    "RH_700mb": "%",
+    "RH_750mb": "%",
+    "RH_800mb": "%",
+    "RH_850mb": "%",
+    "RH_900mb": "%",
+    "RH_925mb": "%",
+    "RH_950mb": "%",
+    "RH_975mb": "%",
+    "TMP_2m": "deg C",
+    "TMP_700mb": "deg C",
+    "TMP_750mb": "deg C",
+    "TMP_800mb": "deg C",
+    "TMP_850mb": "deg C",
+    "TMP_900mb": "deg C",
+    "TMP_925mb": "deg C",
+    "TMP_950mb": "deg C",
+    "TMP_975mb": "deg C",
+    "UGRD_10m": "m/s",
+    "VGRD_10m": "m/s"
+  },
+  "grib_meta": {
+    "DPT_2m": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_1000mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_500mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_700mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_750mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_800mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_850mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_900mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_925mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_950mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_975mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "HGT_sfc": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRATE_sfc": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "PRES_sfc": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_2m": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_700mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_750mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_800mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_850mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_900mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_925mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_950mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "RH_975mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_2m": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_700mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_750mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_800mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_850mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_900mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_925mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_950mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "TMP_975mb": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "UGRD_10m": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    },
+    "VGRD_10m": {
+      "step_range": "116",
+      "span_hours": null,
+      "step_type": "instant"
+    }
+  },
+  "image": "output/wxm_ad297754c371.png"
+}
