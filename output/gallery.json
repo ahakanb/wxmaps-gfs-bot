@@ -1,5 +1,22 @@
 [
   {
+    "id": "wxm_df6dc8a54707",
+    "type": "standard",
+    "card": null,
+    "region": "",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "500 hPa Geopotential Height - GFS 20270101 00Z +024h",
+    "date": "20270101",
+    "run": "00",
+    "hour": 24,
+    "image": "output/wxm_df6dc8a54707.png",
+    "json": "output/wxm_df6dc8a54707.json",
+    "custom_script": false,
+    "created_at": "2027-01-01T06:41:59Z"
+  },
+  {
     "id": "wxm_b5ce144bf56e",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_6685091e1dd3.json",
     "custom_script": true,
     "created_at": "2026-12-29T11:22:16Z"
-  },
-  {
-    "id": "wxm_41aeefb68ae3",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261229 06Z +258h",
-    "date": "20261229",
-    "run": "06",
-    "hour": 258,
-    "image": "output/wxm_41aeefb68ae3.png",
-    "json": "output/wxm_41aeefb68ae3.json",
-    "custom_script": true,
-    "created_at": "2026-12-29T11:17:50Z"
   }
 ]
