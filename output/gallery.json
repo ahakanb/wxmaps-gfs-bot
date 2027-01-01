@@ -1,5 +1,22 @@
 [
   {
+    "id": "syn_b790197f4db6",
+    "type": "synoptic",
+    "card": 1,
+    "region": "euro",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "500mb Heights & Vorticity (Europe) | 20270101 00Z +024h",
+    "date": "20270101",
+    "run": "00",
+    "hour": 24,
+    "image": "output/syn_b790197f4db6.png",
+    "json": "output/syn_b790197f4db6.json",
+    "custom_script": false,
+    "created_at": "2027-01-01T09:04:58Z"
+  },
+  {
     "id": "wxm_a4a89319610c",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_8b909d410032.json",
     "custom_script": false,
     "created_at": "2026-12-29T11:48:21Z"
-  },
-  {
-    "id": "wxm_4c13731b0cb8",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "850 hPa Vertical Velocity (Omega) - GFS 20261229 06Z +024h",
-    "date": "20261229",
-    "run": "06",
-    "hour": 24,
-    "image": "output/wxm_4c13731b0cb8.png",
-    "json": "output/wxm_4c13731b0cb8.json",
-    "custom_script": false,
-    "created_at": "2026-12-29T11:46:56Z"
   }
 ]
