@@ -1,5 +1,22 @@
 [
   {
+    "id": "syn_dbd09d6d9e74",
+    "type": "synoptic",
+    "card": 1,
+    "region": "euro",
+    "location": "",
+    "lat": null,
+    "lon": null,
+    "title": "500mb Heights & Vorticity (Europe) | 20270102 00Z +210h",
+    "date": "20270102",
+    "run": "00",
+    "hour": 210,
+    "image": "output/syn_dbd09d6d9e74.png",
+    "json": "output/syn_dbd09d6d9e74.json",
+    "custom_script": false,
+    "created_at": "2027-01-02T06:23:23Z"
+  },
+  {
     "id": "wxm_19cceddd0017",
     "type": "standard",
     "card": null,
@@ -1681,22 +1698,5 @@
     "json": "output/wxm_c3ff7ab5af1f.json",
     "custom_script": true,
     "created_at": "2026-12-29T13:06:39Z"
-  },
-  {
-    "id": "wxm_5043b9d57d0b",
-    "type": "standard",
-    "card": null,
-    "region": "",
-    "location": "",
-    "lat": null,
-    "lon": null,
-    "title": "wxmaps.net 20261229 06Z +264h",
-    "date": "20261229",
-    "run": "06",
-    "hour": 264,
-    "image": "output/wxm_5043b9d57d0b.png",
-    "json": "output/wxm_5043b9d57d0b.json",
-    "custom_script": true,
-    "created_at": "2026-12-29T13:03:42Z"
   }
 ]
